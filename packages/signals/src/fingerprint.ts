@@ -12,9 +12,10 @@ import type { DeviceFingerprintPayload } from "./device/types";
  * This file builds the lite fingerprint (the stored id, the navigator and the webview kind): it
  * is small enough to live in the core entry and answers at once. The collector, a separate file
  * loaded after the core, adds the automation evidence: facts about how the page is driven, which
- * Didit's servers read to decide a score. By default that is all it does: it reads no canvas, no
- * audio, no fonts and no graphics, and stores nothing. A page that asks for the full fingerprint
- * (`configureDevice({ fullFingerprint: true })`) has the collector collect it as well.
+ * Didit's servers read to decide a score. By default that is all it does: it reads one cached WebGL
+ * renderer check for the evidence, no 2D canvas, no audio, no fonts, and stores nothing. A page
+ * that asks for the full fingerprint (`configureDevice({ fullFingerprint: true })`) has the
+ * collector collect it as well.
  *
  * A request waits for at most COLLECTOR_WAIT_MS: for the collector, and then for what is left of
  * the lite payload. A slow or blocked file, or a hash that does not come, never delays a request

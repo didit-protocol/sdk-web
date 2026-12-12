@@ -11,11 +11,18 @@ const FULL = { fullFingerprint: true };
 
 /**
  * Counts, from before the page's own scripts run, what a full fingerprint reads and where a
- * durable id would be kept: canvas contexts, offline audio contexts, IndexedDB and Cache storage.
+ * durable id would be kept: 2D canvas contexts, WebGL contexts, offline audio contexts, IndexedDB
+ * and Cache storage.
  */
 const countDeviceReads = (page) =>
   page.addInitScript(() => {
-    const counts = (window.deviceReads = { canvasContexts: 0, audioContexts: 0, indexedDbOpens: 0, cacheOpens: 0 });
+    const counts = (window.deviceReads = {
+      canvas2dContexts: 0,
+      webglContexts: 0,
+      audioContexts: 0,
+      indexedDbOpens: 0,
+      cacheOpens: 0
+    });
     const counted = (owner, name, key) => {
       const original = owner?.[name];
       if (typeof original !== "function") return;
@@ -24,9 +31,18 @@ const countDeviceReads = (page) =>
         return original.apply(this, args);
       };
     };
-    counted(HTMLCanvasElement.prototype, "getContext", "canvasContexts");
+    const countCanvasContext = (owner) => {
+      const original = owner?.getContext;
+      if (typeof original !== "function") return;
+      owner.getContext = function (contextId, ...rest) {
+        if (contextId === "2d") counts.canvas2dContexts += 1;
+        else if (typeof contextId === "string" && contextId.includes("webgl")) counts.webglContexts += 1;
+        return original.apply(this, [contextId, ...rest]);
+      };
+    };
+    countCanvasContext(HTMLCanvasElement.prototype);
     // The collector draws on an offscreen canvas where the browser has one.
-    counted(window.OffscreenCanvas?.prototype, "getContext", "canvasContexts");
+    countCanvasContext(window.OffscreenCanvas?.prototype);
     counted(window.IDBFactory?.prototype, "open", "indexedDbOpens");
     counted(window.CacheStorage?.prototype, "open", "cacheOpens");
     const OfflineAudio = window.OfflineAudioContext;
@@ -157,9 +173,19 @@ test.describe("by default: the lite fingerprint and the collector's evidence", (
       liteSaysCreated: true,
       sentSaysCreated: true
     });
-    // The collector was asked for its evidence only: no canvas and no audio was read, and neither
-    // IndexedDB nor Cache storage was opened.
-    expect(await deviceReads(page)).toEqual({ canvasContexts: 0, audioContexts: 0, indexedDbOpens: 0, cacheOpens: 0 });
+    // The collector was asked for its evidence only: no 2D canvas and no audio was read, and
+    // neither IndexedDB nor Cache storage was opened. Its WebGL renderer check runs at most once
+    // per page (trying webgl2, webgl, experimental-webgl until one answers) and is cached.
+    const readsBeforeSecondCall = await deviceReads(page);
+    expect({
+      canvas2dContexts: readsBeforeSecondCall.canvas2dContexts,
+      audioContexts: readsBeforeSecondCall.audioContexts,
+      indexedDbOpens: readsBeforeSecondCall.indexedDbOpens,
+      cacheOpens: readsBeforeSecondCall.cacheOpens
+    }).toEqual({ canvas2dContexts: 0, audioContexts: 0, indexedDbOpens: 0, cacheOpens: 0 });
+    expect(readsBeforeSecondCall.webglContexts).toBeLessThanOrEqual(3);
+    await page.evaluate(() => window.events.getDeviceFingerprintPayload());
+    expect((await deviceReads(page)).webglContexts).toBe(readsBeforeSecondCall.webglContexts);
   });
 
   test("an id the visitor cleared is gone: the device is new on the next page", async ({ page }) => {
@@ -211,8 +237,8 @@ test.describe("with fullFingerprint: the collector collects the full fingerprint
       sentSaysCreated: true
     });
     const reads = await deviceReads(page);
-    // The counter counts: the full fingerprint did read a canvas.
-    expect(reads.canvasContexts).toBeGreaterThan(0);
+    // The counter counts: the full fingerprint did read a 2D canvas.
+    expect(reads.canvas2dContexts).toBeGreaterThan(0);
     // The id is in the two stores only: the collector opened neither IndexedDB nor Cache storage.
     expect({ indexedDbOpens: reads.indexedDbOpens, cacheOpens: reads.cacheOpens }).toEqual({ indexedDbOpens: 0, cacheOpens: 0 });
     expect(await cacheHolds(page, id)).not.toBe(true);

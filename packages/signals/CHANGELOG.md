@@ -2,6 +2,13 @@
 
 All notable changes to `@didit-protocol/signals` will be documented in this file.
 
+## [0.3.1] - 2026-12-11
+
+### Changed
+- Updated the vendored device collector to `0.5.0`.
+- Default evidence now reads the WebGL renderer class (`gr`) once per page before `collect()` without accessing browser storage, persistent identifiers, 2D canvas, audio, or fonts.
+- Evidence now includes the additive `lm` bit indicating when `navigator.languages` is missing.
+
 ## [0.3.0] - 2026-11-25
 
 ### Added
