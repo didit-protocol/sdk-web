@@ -11,7 +11,8 @@ const FULL = { fullFingerprint: true };
 
 /**
  * Counts, from before the page's own scripts run, what a full fingerprint reads and where a
- * durable id would be kept: canvas contexts, offline audio contexts, IndexedDB and Cache storage.
+ * durable id would be kept: canvas contexts (both 2D and WebGL), offline audio contexts, IndexedDB
+ * and Cache storage.
  */
 const countDeviceReads = (page) =>
   page.addInitScript(() => {
@@ -157,8 +158,8 @@ test.describe("by default: the lite fingerprint and the collector's evidence", (
       liteSaysCreated: true,
       sentSaysCreated: true
     });
-    // The collector was asked for its evidence only: no canvas and no audio was read, and neither
-    // IndexedDB nor Cache storage was opened.
+    // The collector was asked for its evidence only: no canvas (2D or WebGL) and no audio was read,
+    // and neither IndexedDB nor Cache storage was opened.
     expect(await deviceReads(page)).toEqual({ canvasContexts: 0, audioContexts: 0, indexedDbOpens: 0, cacheOpens: 0 });
   });
 
@@ -292,5 +293,90 @@ test.describe("with fullFingerprint: the collector collects the full fingerprint
       liteSaysCreated: false,
       sentSaysCreated: false
     });
+  });
+
+  test("reads the WebGL renderer class into evidence once and caches it across subsequent calls", async ({ page }) => {
+    await page.addInitScript(() => {
+      window.webglContextCalls = 0;
+      const fakeGl = {
+        VENDOR: 0x1f00,
+        RENDERER: 0x1f01,
+        VERSION: 0x1f02,
+        SHADING_LANGUAGE_VERSION: 0x8b8c,
+        MAX_TEXTURE_SIZE: 0x0d33,
+        MAX_VIEWPORT_DIMS: 0x0d3a,
+        MAX_RENDERBUFFER_SIZE: 0x84e8,
+        ALIASED_LINE_WIDTH_RANGE: 0x846e,
+        ALIASED_POINT_SIZE_RANGE: 0x846d,
+        getParameter(param) {
+          if (param === 0x1f00 || param === 0x9245) return "Google Inc. (Google)";
+          if (param === 0x1f01 || param === 0x9246) return "Google SwiftShader";
+          return null;
+        },
+        getExtension(name) {
+          if (name === "WEBGL_debug_renderer_info") {
+            return { UNMASKED_VENDOR_WEBGL: 0x9245, UNMASKED_RENDERER_WEBGL: 0x9246 };
+          }
+          if (name === "WEBGL_lose_context") {
+            return { loseContext() {} };
+          }
+          return null;
+        },
+        getSupportedExtensions() {
+          return [];
+        },
+        getShaderPrecisionFormat() {
+          return null;
+        },
+        isContextLost() {
+          return false;
+        }
+      };
+      const stubWebGL = (owner) => {
+        const original = owner?.getContext;
+        if (typeof original !== "function") return;
+        owner.getContext = function (contextId, ...rest) {
+          if (typeof contextId === "string" && contextId.includes("webgl")) {
+            window.webglContextCalls += 1;
+            return fakeGl;
+          }
+          return original.apply(this, [contextId, ...rest]);
+        };
+      };
+      stubWebGL(HTMLCanvasElement.prototype);
+      stubWebGL(window.OffscreenCanvas?.prototype);
+    });
+
+    await open(page, FULL);
+    await fullFingerprintCollected(page);
+
+    const first = await page.evaluate(async () => {
+      const evidenceText = await window.events.getSignalsEvidence();
+      const payload = await window.events.getDeviceFingerprintPayload();
+      return {
+        evidenceGr: evidenceText ? JSON.parse(evidenceText).gr : null,
+        payloadGr: payload?.evidence ? JSON.parse(payload.evidence).gr : null,
+        webglContexts: window.webglContextCalls
+      };
+    });
+
+    expect(first.evidenceGr).toBe("sw");
+    expect(first.payloadGr).toBe("sw");
+    expect(first.webglContexts).toBeGreaterThan(0);
+    expect(first.webglContexts).toBeLessThanOrEqual(5);
+
+    const second = await page.evaluate(async () => {
+      const evidenceText = await window.events.getSignalsEvidence();
+      const payload = await window.events.getDeviceFingerprintPayload();
+      return {
+        evidenceGr: evidenceText ? JSON.parse(evidenceText).gr : null,
+        payloadGr: payload?.evidence ? JSON.parse(payload.evidence).gr : null,
+        webglContexts: window.webglContextCalls
+      };
+    });
+
+    expect(second.evidenceGr).toBe("sw");
+    expect(second.payloadGr).toBe("sw");
+    expect(second.webglContexts).toBe(first.webglContexts);
   });
 });

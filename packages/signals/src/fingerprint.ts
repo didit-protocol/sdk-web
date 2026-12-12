@@ -86,7 +86,10 @@ function handOut(payload: DeviceFingerprintPayload | null, evidence?: string): D
 function readEvidence(): string | undefined {
   if (!collectorIsReady) return undefined;
   try {
-    lastEvidence = getLoadedCollector()?.evidence() ?? lastEvidence;
+    const collector = getLoadedCollector();
+    if (collector) {
+      lastEvidence = fullFingerprint ? collector.evidence() : collector.evidence({ readRenderer: false });
+    }
   } catch {
     // A collector that throws leaves the evidence as it was last read.
   }

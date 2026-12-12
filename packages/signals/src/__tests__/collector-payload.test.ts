@@ -81,8 +81,10 @@ describe("by default: the lite payload with the collector's evidence", () => {
     expect(payload?.compositeHash.length).toBe(22);
     // Clients send facts; the score is decided on Didit's servers.
     expect(payload).not.toHaveProperty("bot");
-    // No canvas, audio, font or graphics read: the collector was only asked for its evidence.
+    // No canvas, audio, font or graphics read: the collector was only asked for its evidence with renderer reading disabled.
     expect(collector.collect).not.toHaveBeenCalled();
+    expect(collector.evidenceCalls.length).toBeGreaterThan(0);
+    expect(collector.evidenceCalls.every((args) => args.length === 1 && args[0]?.readRenderer === false)).toBe(true);
   });
 
   it("waits for the collector for two seconds at most, and goes out without the evidence", async () => {
@@ -150,6 +152,8 @@ describe("configureDevice({ fullFingerprint: true })", () => {
     expect(payload?.signals.tier).toBe("full");
     expect(payload?.evidence).toBe(FAKE_EVIDENCE);
     expect(payload).not.toHaveProperty("bot");
+    expect(collector.evidenceCalls.length).toBeGreaterThan(0);
+    expect(collector.evidenceCalls.every((args) => args.length === 0)).toBe(true);
   });
 
   it("tells the collector the id it made up and stored, and to keep to the page's two stores", async () => {

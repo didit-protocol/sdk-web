@@ -2,6 +2,13 @@
 
 All notable changes to `@didit-protocol/signals` will be documented in this file.
 
+## [0.3.1] - 2026-12-11
+
+### Changed
+- Updated the vendored device collector to `0.5.1`.
+- Evidence now includes the additive `lm` bit indicating when `navigator.languages` is missing.
+- Preserved the zero-graphics default when `fullFingerprint` is disabled by passing `{ readRenderer: false }` to `evidence()`; graphics renderer class (`gr`) is read only when `fullFingerprint: true` is opted in.
+
 ## [0.3.0] - 2026-11-25
 
 ### Added
