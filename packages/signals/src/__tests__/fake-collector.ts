@@ -47,6 +47,7 @@ export function fakeCollector() {
   let current: CollectedPayload | null = null;
   let told: CollectOptions;
   const storedIdWhenCollecting: (string | null)[] = [];
+  const evidenceCalls: Parameters<DeviceCollector["evidence"]>[] = [];
 
   const collect = jest.fn<DeviceCollector["collect"]>((options) => {
     told = options;
@@ -59,18 +60,20 @@ export function fakeCollector() {
       rejectCollect = reject;
     });
   });
-  const evidence = jest.fn<DeviceCollector["evidence"]>(() => FAKE_EVIDENCE);
   const collector: DeviceCollector = {
     version: "test",
     collect,
     peek: () => current,
-    evidence,
+    evidence: (...args) => {
+      evidenceCalls.push(args);
+      return FAKE_EVIDENCE;
+    },
   };
 
   return {
     collector,
     collect,
-    evidence,
+    evidenceCalls,
     storedIdWhenCollecting,
     /** The collection finishes with the full payload, naming the device as `identity` says. */
     settle: (identity?: Partial<Identity>) => resolveCollect(fullPayload(told, identity)),
