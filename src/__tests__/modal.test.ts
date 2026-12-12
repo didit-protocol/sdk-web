@@ -772,6 +772,26 @@ describe("VerificationModal flow layout", () => {
     expect(styles).toMatch(/@media \(min-width: 1000px\) \{[\s\S]*?data-didit-kind="handoff"[\s\S]*?min\(660px, calc\(100dvh \* 0\.9\)\)/);
     expect(styles).toMatch(/data-didit-kind="handoff"\][\s\S]*?max-width: min\(960px, calc\(100vw - 2rem\)\)/);
     expect(styles).toMatch(/@media \(max-width: 540px\) \{[\s\S]*?height: 100dvh;\s+border-radius: 0/);
+    expect(styles).toMatch(
+      /@media \(max-height: 500px\) and \(pointer: coarse\) \{[\s\S]*?data-didit-kind="handoff"[\s\S]*?height: 100dvh;\s+border-radius: 0/
+    );
+  });
+
+  it("treats landscape touch phones as full-screen windows without waiting for a desktop layout", () => {
+    const original = window.matchMedia;
+    window.matchMedia = jest.fn((query: string) => ({
+      matches: query.includes("(max-height: 500px) and (pointer: coarse)")
+    })) as unknown as typeof window.matchMedia;
+
+    const { modal } = openModal();
+    expect(getContainer(modal).dataset.diditKind).toBeUndefined();
+
+    postLayout(modal, { contentHeight: 600, colorScheme: "dark" });
+    expect(document.body.style.backgroundColor).toBe("rgb(11, 11, 13)");
+
+    modal.close();
+    expect(document.body.style.backgroundColor).toBe("");
+    window.matchMedia = original;
   });
 
   describe("first layout", () => {

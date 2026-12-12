@@ -27,6 +27,13 @@ const SIZE_ANIMATION_MS = 300;
 /** How long the modal waits for the first layout before it shows at step size, so it can never hang. */
 export const FIRST_LAYOUT_TIMEOUT_MS = 3000;
 
+/**
+ * Viewport query for full-screen phone presentation: narrow viewports (portrait phones) plus
+ * short touch viewports (landscape phones, where width exceeds 540px but height is <= 500px).
+ * Desktop windows (`pointer: fine`) and taller tablets/unfolded foldables keep the floating card.
+ */
+const PHONE_WINDOW_MEDIA_QUERY = "(max-width: 540px), (max-height: 500px) and (pointer: coarse)";
+
 /** The layout the hosted flow reports in a didit:layout message. */
 export interface FlowLayout {
   /**
@@ -406,6 +413,27 @@ export class VerificationModal {
         }
       }
 
+      /* Landscape touch phones: width exceeds 540px, so go full-screen to avoid losing vertical
+         space to overlay padding and rounded card framing during camera capture. */
+      @media (max-height: 500px) and (pointer: coarse) {
+        .${CSS_CLASSES.overlay} {
+          padding: 0;
+        }
+
+        .${CSS_CLASSES.container},
+        .${CSS_CLASSES.container}[data-didit-kind="handoff"],
+        .${CSS_CLASSES.container}[data-didit-kind="pending"] {
+          max-width: 100%;
+          height: 100vh;
+          height: 100dvh;
+          border-radius: 0;
+        }
+
+        .${CSS_CLASSES.container}[data-didit-kind="pending"] .${CSS_CLASSES.iframe} {
+          visibility: visible;
+        }
+      }
+
       /*
        * The flow's ground right below the layout viewport, in the page itself (see showCurtain):
        * on a phone, iOS browsers with their toolbars collapsed show a band of the page there,
@@ -435,6 +463,12 @@ export class VerificationModal {
       }
 
       @media (max-width: 540px) {
+        .${CSS_CLASSES.curtain} {
+          display: block;
+        }
+      }
+
+      @media (max-height: 500px) and (pointer: coarse) {
         .${CSS_CLASSES.curtain} {
           display: block;
         }
@@ -541,6 +575,13 @@ export class VerificationModal {
       }
 
       @media (max-width: 540px) {
+        .${CSS_CLASSES.container}.${CSS_CLASSES.flowSized} {
+          max-width: 100%;
+          box-shadow: none;
+        }
+      }
+
+      @media (max-height: 500px) and (pointer: coarse) {
         .${CSS_CLASSES.container}.${CSS_CLASSES.flowSized} {
           max-width: 100%;
           box-shadow: none;
@@ -839,7 +880,7 @@ export class VerificationModal {
 
   /** Whether the window is a computer-sized one: a phone is full screen and never waits for a layout. */
   private isPhoneWindow(): boolean {
-    return window.matchMedia?.("(max-width: 540px)").matches ?? false;
+    return window.matchMedia?.(PHONE_WINDOW_MEDIA_QUERY).matches ?? false;
   }
 
   /** The height the handoff card takes for a layout, as the size rules above compute it (rounded like offsetHeight). */
@@ -902,7 +943,7 @@ export class VerificationModal {
    * the page its ground colour while it is open, so no strip of the host page shows around it.
    */
   private matchPageBackground(colorScheme: FlowLayout["colorScheme"]): void {
-    if (!window.matchMedia?.("(max-width: 540px)").matches) return;
+    if (!this.isPhoneWindow()) return;
     VerificationModal.pageBackground ??= {
       saved: { root: document.documentElement.style.backgroundColor, body: document.body.style.backgroundColor },
       grounds: new Map()
