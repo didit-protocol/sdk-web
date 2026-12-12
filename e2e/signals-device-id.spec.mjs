@@ -175,7 +175,8 @@ test.describe("by default: the lite fingerprint and the collector's evidence", (
     });
     // The collector was asked for its evidence only: no 2D canvas and no audio was read, and
     // neither IndexedDB nor Cache storage was opened. Its WebGL renderer check runs at most once
-    // per page (trying webgl2, webgl, experimental-webgl until one answers) and is cached.
+    // per page (trying OffscreenCanvas webgl2/webgl and HTMLCanvasElement webgl2/webgl/experimental-webgl
+    // until one answers, at most 5 context requests) and is cached.
     const readsBeforeSecondCall = await deviceReads(page);
     expect({
       canvas2dContexts: readsBeforeSecondCall.canvas2dContexts,
@@ -183,7 +184,7 @@ test.describe("by default: the lite fingerprint and the collector's evidence", (
       indexedDbOpens: readsBeforeSecondCall.indexedDbOpens,
       cacheOpens: readsBeforeSecondCall.cacheOpens
     }).toEqual({ canvas2dContexts: 0, audioContexts: 0, indexedDbOpens: 0, cacheOpens: 0 });
-    expect(readsBeforeSecondCall.webglContexts).toBeLessThanOrEqual(3);
+    expect(readsBeforeSecondCall.webglContexts).toBeLessThanOrEqual(5);
     await page.evaluate(() => window.events.getDeviceFingerprintPayload());
     expect((await deviceReads(page)).webglContexts).toBe(readsBeforeSecondCall.webglContexts);
   });
