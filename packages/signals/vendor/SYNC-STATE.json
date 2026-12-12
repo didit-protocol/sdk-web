@@ -1,10 +1,10 @@
 {
   "source": "didit-signals",
   "kind": "web",
-  "version": "v0.2.9",
-  "commit": "11ddf9953e09ed5f648df25e466636e5c505d6bc",
+  "version": "v0.2.10",
+  "commit": "c598da0e96bbfe121a9fd334f39965d194a4c37c",
   "files": {
-    "collector.d.mts": "829cec354f492a14a29d64a888a3735f06979234651b88a1ed72c292361d52d7",
-    "collector.mjs": "376a642af59cc25968adf39aafcc75592db3b3ad9e76c9ea2057cb2a1f854213"
+    "collector.d.mts": "a42f7c4e764d5862fc9add725ba1464e5897a4b057cb5d628f2a0fd16dbbdb8b",
+    "collector.mjs": "b14628b7693fb4a9ace287a980a4268d5f0283b2abd38086750e39f5837d1c90"
   }
 }

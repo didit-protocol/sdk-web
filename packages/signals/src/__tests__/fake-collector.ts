@@ -59,16 +59,18 @@ export function fakeCollector() {
       rejectCollect = reject;
     });
   });
+  const evidence = jest.fn<DeviceCollector["evidence"]>(() => FAKE_EVIDENCE);
   const collector: DeviceCollector = {
     version: "test",
     collect,
     peek: () => current,
-    evidence: () => FAKE_EVIDENCE,
+    evidence,
   };
 
   return {
     collector,
     collect,
+    evidence,
     storedIdWhenCollecting,
     /** The collection finishes with the full payload, naming the device as `identity` says. */
     settle: (identity?: Partial<Identity>) => resolveCollect(fullPayload(told, identity)),

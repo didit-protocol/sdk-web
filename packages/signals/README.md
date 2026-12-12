@@ -129,7 +129,7 @@ Where the browser has no WebCrypto (a page served without TLS) the hash is left 
 
 By default the fingerprint is the lite one (`signals.tier: "lite"`: the stored id, the navigator and the kind of in-app browser), and it carries `evidence`: facts about how the page is driven, which Didit's servers read to decide an automation score (see "Evidence" below).
 The evidence comes from the collector, which the core loads as a separate file (`dist/collector.mjs`) the first time something is sent.
-By default the collector reads the evidence (including one cached WebGL renderer check) and nothing else: no 2D canvas, no audio, no fonts, and no storage.
+By default the collector reads the evidence and nothing else: no canvas, no audio, no fonts and no graphics, and it stores nothing.
 A request waits for the collector for at most 2 seconds.
 If it is not there by then, or it is blocked or fails, the request goes out with the lite payload alone and is never delayed further.
 Past those 2 seconds the lite payload goes out without its composite hash rather than wait for it.
@@ -149,7 +149,7 @@ configureDevice({ fullFingerprint: true });
 With `fullFingerprint: true` the collector also collects the full device fingerprint (`signals.tier: "full"`): the graphics, font, math, canvas, audio, hardware and codec signals.
 It is off unless you turn it on, and whether you may read these signals of your visitor's device is yours to decide, under the rules your site follows.
 Once the collector has collected it, every later request carries the full payload; until then, and when the collection fails, a request carries the lite one.
-The evidence then also says which of these reads the browser refused, a fact the default leaves out because only the full fingerprint runs those probes.
+The evidence then also says how the graphics are rendered and which of these reads the browser refused, two facts the default leaves out because only the full fingerprint reads them.
 The composite hash of the two kinds differs for the same device because the full one covers more of it, and both report the same kind of in-app browser.
 
 #### Where the id is kept

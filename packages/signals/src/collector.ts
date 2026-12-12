@@ -42,7 +42,7 @@ interface DeviceCollector {
   /** The payload if it is collected already; never starts a collection. */
   peek: () => CollectedPayload | null;
   /** Compact JSON text, synchronous, complete once `collect()` has resolved. */
-  evidence: () => string;
+  evidence: (options?: { readRenderer?: boolean }) => string;
 }
 
 type CollectorLoader = () => Promise<DeviceCollector>;

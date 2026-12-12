@@ -1,3 +1,20 @@
+interface WebGLSignals {
+    vendor: string | null;
+    renderer: string | null;
+    unmaskedVendor: string | null;
+    unmaskedRenderer: string | null;
+    version: string | null;
+    shadingLanguageVersion: string | null;
+    maxTextureSize: number | null;
+    maxViewportDims: [number, number] | null;
+    maxRenderbufferSize: number | null;
+    aliasedLineWidthRange: [number, number] | null;
+    aliasedPointSizeRange: [number, number] | null;
+    extensions: string[];
+    shaderPrecision: Record<string, string> | null;
+    blocked: boolean;
+}
+
 interface AudioSignals {
     sum: string;
     blocked: boolean;
@@ -9,15 +26,19 @@ interface CanvasSignals {
     blocked: boolean;
 }
 
-interface CodecSignals {
-    media: Record<string, string>;
-    recorder: Record<string, boolean>;
-    blocked: boolean;
-}
-
 interface FontSignals {
     available: string[];
     count: number;
+    blocked: boolean;
+}
+
+interface EvidenceOptions {
+    readRenderer?: boolean;
+}
+
+interface CodecSignals {
+    media: Record<string, string>;
+    recorder: Record<string, boolean>;
     blocked: boolean;
 }
 
@@ -68,23 +89,6 @@ interface NavigatorSignals {
     uaDataBrands: string[];
     cookieEnabled: boolean | null;
     doNotTrack: string | null;
-}
-
-interface WebGLSignals {
-    vendor: string | null;
-    renderer: string | null;
-    unmaskedVendor: string | null;
-    unmaskedRenderer: string | null;
-    version: string | null;
-    shadingLanguageVersion: string | null;
-    maxTextureSize: number | null;
-    maxViewportDims: [number, number] | null;
-    maxRenderbufferSize: number | null;
-    aliasedLineWidthRange: [number, number] | null;
-    aliasedPointSizeRange: [number, number] | null;
-    extensions: string[];
-    shaderPrecision: Record<string, string> | null;
-    blocked: boolean;
 }
 
 type WebViewKind = "browser" | "whatsapp" | "gsa" | "instagram" | "facebook" | "messenger" | "tiktok" | "line" | "wechat" | "telegram" | "twitter" | "linkedin" | "snapchat" | "generic-wv";
@@ -168,7 +172,8 @@ declare const version: string;
 declare function collect(options?: Pick<BuildOptions, "embedderPersistentId" | "newPersistentId" | "durableId">): Promise<FingerprintPayload>;
 declare function peek(): FingerprintPayload | null;
 declare function evidence(): string;
+declare function evidence(options?: EvidenceOptions): string;
 declare function verifyNative(targets: NativeTarget[], options?: VerifyNativeOptions): NativeVerdict;
 
 export { collect, evidence, peek, verifyNative, version };
-export type { BuildOptions, FingerprintPayload, NativeTarget, NativeVerdict, VerifyNativeOptions };
+export type { BuildOptions, EvidenceOptions, FingerprintPayload, NativeTarget, NativeVerdict, VerifyNativeOptions };
