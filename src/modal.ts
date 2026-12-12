@@ -586,6 +586,19 @@ export class VerificationModal {
           max-width: 100%;
           box-shadow: none;
         }
+
+        .${CSS_CLASSES.closeButton} {
+          right: calc(4px + env(safe-area-inset-right, 0px));
+        }
+
+        .${CSS_CLASSES.flowSized} .${CSS_CLASSES.closeButton} {
+          right: calc(8px + env(safe-area-inset-right, 0px));
+        }
+
+        .${CSS_CLASSES.flowSized}[data-didit-dir="rtl"] .${CSS_CLASSES.closeButton} {
+          right: auto;
+          left: calc(8px + env(safe-area-inset-left, 0px));
+        }
       }
 
       .${CSS_CLASSES.embedded} {

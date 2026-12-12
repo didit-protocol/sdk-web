@@ -775,6 +775,9 @@ describe("VerificationModal flow layout", () => {
     expect(styles).toMatch(
       /@media \(max-height: 500px\) and \(pointer: coarse\) \{[\s\S]*?data-didit-kind="handoff"[\s\S]*?height: 100dvh;\s+border-radius: 0/
     );
+    expect(styles).toMatch(
+      /@media \(max-height: 500px\) and \(pointer: coarse\) \{[\s\S]*?\.didit-flow-sized \.didit-close-button \{[\s\S]*?right: calc\(8px \+ env\(safe-area-inset-right, 0px\)\);[\s\S]*?\[data-didit-dir="rtl"\] \.didit-close-button \{[\s\S]*?left: calc\(8px \+ env\(safe-area-inset-left, 0px\)\);/
+    );
   });
 
   it("treats landscape touch phones as full-screen windows without waiting for a desktop layout", () => {
