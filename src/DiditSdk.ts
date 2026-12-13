@@ -18,7 +18,7 @@ import type { SubmitEventOptions } from "@didit-protocol/signals";
 
 import { getStoredDeviceId, submitEvent } from "@didit-protocol/signals";
 import { VerificationModal } from "./modal";
-import { DEFAULT_CONFIG } from "./constants";
+import { DEFAULT_CONFIG, IFRAME_ALLOW } from "./constants";
 import { SDKLogger, buildVerificationUrl, createVerificationError } from "./utils";
 import {
   DEFAULT_TRANSACTION_BASE_URL,
@@ -376,17 +376,23 @@ export class DiditSdk {
       // closing the actual verification modal.
       let modal: VerificationModal;
       try {
-        modal = new VerificationModal(undefined, {
-          onClose: () => {},
-          onCloseConfirmed: () => settle("finished"),
-          onMessage: (event) => {
-            this.onEvent?.(event);
-            if (event.type === "didit:completed" || event.type === "didit:cancelled") {
-              settle("finished");
-            }
+        // Non-verification transaction actions (e.g. wallet_ownership) keep the base iframe
+        // permission list without motion sensors.
+        modal = new VerificationModal(
+          undefined,
+          {
+            onClose: () => {},
+            onCloseConfirmed: () => settle("finished"),
+            onMessage: (event) => {
+              this.onEvent?.(event);
+              if (event.type === "didit:completed" || event.type === "didit:cancelled") {
+                settle("finished");
+              }
+            },
+            onIframeLoad: () => {}
           },
-          onIframeLoad: () => {}
-        });
+          { iframeAllow: IFRAME_ALLOW }
+        );
 
         SDKLogger.log("Launching required transaction action:", url);
         modal.open(url);
