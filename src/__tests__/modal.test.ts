@@ -422,7 +422,7 @@ describe("VerificationModal iframe sizing", () => {
 describe("VerificationModal iframe permissions", () => {
   const openModals: VerificationModal[] = [];
   const allow =
-    "camera; microphone; fullscreen; autoplay; encrypted-media; geolocation; clipboard-write; digital-credentials-get";
+    "camera; microphone; accelerometer; gyroscope; magnetometer; fullscreen; autoplay; encrypted-media; geolocation; clipboard-write; digital-credentials-get";
 
   afterEach(() => {
     openModals.forEach((modal) => modal.destroy());
