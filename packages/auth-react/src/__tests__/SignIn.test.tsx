@@ -29,8 +29,8 @@ describe("<SignIn /> and <SignUp />", () => {
     expect(client.signIn).toHaveBeenCalledWith({ redirectUrl: "/account" });
   });
 
-  it("never pass on a return path to another site", () => {
-    window.history.replaceState(null, "", "/sign-up?redirect_url=%2F%2Fevil.example");
+  it.each(["//evil.example", "/.//evil.example"])("never pass on a return path to another site: %s", (path) => {
+    window.history.replaceState(null, "", `/sign-up?redirect_url=${encodeURIComponent(path)}`);
     const { client } = testClient({ session: null });
 
     render(

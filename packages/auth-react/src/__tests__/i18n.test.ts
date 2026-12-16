@@ -33,4 +33,31 @@ describe("safeReturnTo", () => {
       expect(safeReturnTo(value)).toBeNull()
     );
   });
+
+  it.each([
+    "/.//evil.example",
+    "/..//evil.example",
+    "/a/..//evil.example",
+    "/%2e//evil.example",
+    "/.//evil.example/path?x=1#y",
+    "/.\t//evil.example",
+    "/.\\/evil.example",
+    "/\\\\evil.example",
+    "/\t/evil.example",
+    "///evil.example",
+    "https:/evil.example"
+  ])("refuses %j, which a browser could open as another site", (value) => {
+    expect(safeReturnTo(value)).toBeNull();
+  });
+
+  it.each([
+    ["/%2Fevil.example", "/%2Fevil.example"],
+    ["/%2F%2Fevil.example", "/%2F%2Fevil.example"],
+    ["/.%2F/evil.example", "/.%2F/evil.example"],
+    ["/a//b", "/a//b"],
+    ["/a/./b", "/a/b"],
+    ["/?next=//x.example", "/?next=//x.example"]
+  ])("keeps %s, which stays on this site", (value, expected) => {
+    expect(safeReturnTo(value)).toBe(expected);
+  });
 });

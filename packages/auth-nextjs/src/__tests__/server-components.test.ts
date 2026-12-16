@@ -40,6 +40,7 @@ describe("<SignIn /> and <SignUp /> pages", () => {
     requestWith(signedIn);
     await expect(redirectOf(SignIn({ searchParams: Promise.resolve({ redirect_url: ["/account", "/x"] }) }))).resolves.toBe("/account");
     await expect(redirectOf(SignIn({ searchParams: Promise.resolve({ redirect_url: "https://evil.example" }) }))).resolves.toBe("/");
+    await expect(redirectOf(SignIn({ searchParams: Promise.resolve({ redirect_url: "/.//evil.example" }) }))).resolves.toBe("/");
   });
 });
 
