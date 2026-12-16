@@ -422,7 +422,7 @@ describe("VerificationModal iframe sizing", () => {
 describe("VerificationModal iframe permissions", () => {
   const openModals: VerificationModal[] = [];
   const allow =
-    "camera; microphone; fullscreen; autoplay; encrypted-media; geolocation; clipboard-write; digital-credentials-get";
+    "camera; microphone; accelerometer; gyroscope; magnetometer; fullscreen; autoplay; encrypted-media; geolocation; clipboard-write; digital-credentials-get";
 
   afterEach(() => {
     openModals.forEach((modal) => modal.destroy());
@@ -451,6 +451,24 @@ describe("VerificationModal iframe permissions", () => {
 
     expect(host.querySelector(`.${CSS_CLASSES.embedded}`)).not.toBeNull();
     expect(getIframe(modal).getAttribute("allow")).toBe(allow);
+  });
+
+  it("excludes motion sensors when created with the base non-verification allow list", () => {
+    const baseAllow =
+      "camera; microphone; fullscreen; autoplay; encrypted-media; geolocation; clipboard-write; digital-credentials-get";
+    const modal = new VerificationModal(
+      undefined,
+      { onClose: jest.fn(), onCloseConfirmed: jest.fn(), onMessage: jest.fn(), onIframeLoad: jest.fn() },
+      { iframeAllow: baseAllow }
+    );
+    openModals.push(modal);
+    modal.open("https://verify.didit.me/wallet-ownership/a");
+
+    const iframeAllow = getIframe(modal).getAttribute("allow");
+    expect(iframeAllow).toBe(baseAllow);
+    expect(iframeAllow).not.toContain("accelerometer");
+    expect(iframeAllow).not.toContain("gyroscope");
+    expect(iframeAllow).not.toContain("magnetometer");
   });
 });
 

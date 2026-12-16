@@ -26,13 +26,19 @@ export const CSS_CLASSES = {
 export const SDK_VERSION = "__SDK_PACKAGE_VERSION__";
 
 /**
- * The permissions the verification iframe gets, in a modal and embedded:
- * camera and microphone for capture, clipboard-write for the flow's copy
- * buttons, and digital-credentials-get so the flow can ask a digital ID wallet
- * (Google Wallet) through the W3C Digital Credentials API from inside the iframe.
+ * Base iframe permissions shared with non-verification action modals (such as
+ * `wallet_ownership` launched from `submitTransaction`).
  */
 export const IFRAME_ALLOW =
   "camera; microphone; fullscreen; autoplay; encrypted-media; geolocation; clipboard-write; digital-credentials-get";
+
+/**
+ * The permissions the verification iframe gets, in a modal and embedded:
+ * base permissions plus motion sensors (accelerometer, gyroscope, magnetometer)
+ * for per-capture motion telemetry during identity verification.
+ */
+export const VERIFICATION_IFRAME_ALLOW =
+  "camera; microphone; accelerometer; gyroscope; magnetometer; fullscreen; autoplay; encrypted-media; geolocation; clipboard-write; digital-credentials-get";
 
 /** The verification-URL query parameter each camera option is forwarded as. */
 export const CAMERA_QUERY_PARAMS = {

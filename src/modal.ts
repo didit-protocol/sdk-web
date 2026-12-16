@@ -1,5 +1,5 @@
 import type { DiditSdkConfiguration, VerificationEvent } from "./types";
-import { DEFAULT_CONFIG, CSS_CLASSES, IFRAME_ALLOW, LAYOUT_MESSAGE_TYPE } from "./constants";
+import { DEFAULT_CONFIG, CSS_CLASSES, VERIFICATION_IFRAME_ALLOW, LAYOUT_MESSAGE_TYPE } from "./constants";
 import { SDKLogger, generateModalId, isAllowedOrigin, detectLanguageFromUrl, isRtlLanguage } from "./utils";
 import { getTranslations } from "./translations";
 
@@ -7,6 +7,11 @@ export interface ModalState {
   isOpen: boolean;
   isLoading: boolean;
   showConfirmation: boolean;
+}
+
+export interface ModalOptions {
+  /** Override the iframe `allow` permissions policy (defaults to `VERIFICATION_IFRAME_ALLOW`). */
+  iframeAllow?: string;
 }
 
 export interface ModalCallbacks {
@@ -105,6 +110,7 @@ export class VerificationModal {
   private embedded: boolean = false;
   private embeddedContainer: HTMLElement | null = null;
   private language: string = "en";
+  private readonly iframeAllow: string;
 
   /**
    * The page's own background colours, kept while full-screen modals lend it their ground, shared by
@@ -120,7 +126,7 @@ export class VerificationModal {
   private curtain: HTMLDivElement | null = null;
   private boundPlaceCurtain: (() => void) | null = null;
 
-  constructor(configuration: DiditSdkConfiguration | undefined, callbacks: ModalCallbacks) {
+  constructor(configuration: DiditSdkConfiguration | undefined, callbacks: ModalCallbacks, options?: ModalOptions) {
     this.modalId = generateModalId();
     this.config = {
       zIndex: configuration?.zIndex ?? DEFAULT_CONFIG.zIndex,
@@ -128,6 +134,7 @@ export class VerificationModal {
       showExitConfirmation: configuration?.showExitConfirmation ?? DEFAULT_CONFIG.showExitConfirmation
     };
     this.callbacks = callbacks;
+    this.iframeAllow = options?.iframeAllow ?? VERIFICATION_IFRAME_ALLOW;
     this.containerElement = configuration?.containerElement ?? document.body;
     this.embedded = configuration?.embedded ?? false;
     if (this.embedded && configuration?.embeddedContainerId) {
@@ -669,7 +676,7 @@ export class VerificationModal {
 
     this.iframe = document.createElement("iframe");
     this.iframe.className = CSS_CLASSES.iframe;
-    this.iframe.setAttribute("allow", IFRAME_ALLOW);
+    this.iframe.setAttribute("allow", this.iframeAllow);
     this.iframe.setAttribute("title", t.ariaLabelModal);
     this.iframe.addEventListener("load", () => this.handleIframeLoad());
 
@@ -726,7 +733,7 @@ export class VerificationModal {
 
     this.iframe = document.createElement("iframe");
     this.iframe.className = CSS_CLASSES.iframe;
-    this.iframe.setAttribute("allow", IFRAME_ALLOW);
+    this.iframe.setAttribute("allow", this.iframeAllow);
     this.iframe.setAttribute("title", getTranslations(this.language).ariaLabelModal);
     this.iframe.addEventListener("load", () => this.handleIframeLoad());
 

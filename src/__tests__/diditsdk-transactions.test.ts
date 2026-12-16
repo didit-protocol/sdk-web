@@ -110,6 +110,21 @@ describe("DiditSdk transaction action lifecycle", () => {
     expect(sdk.isActionModalPresented).toBe(true);
   });
 
+  it("does not grant motion sensor permissions to wallet_ownership transaction action iframes", async () => {
+    await sdk.submitTransaction({ transactionToken: "tok", transaction: payload });
+    await flush();
+
+    const iframe = document.querySelector("iframe");
+    expect(iframe).not.toBeNull();
+    const allow = iframe?.getAttribute("allow") ?? "";
+    expect(allow).toBe(
+      "camera; microphone; fullscreen; autoplay; encrypted-media; geolocation; clipboard-write; digital-credentials-get"
+    );
+    expect(allow).not.toContain("accelerometer");
+    expect(allow).not.toContain("gyroscope");
+    expect(allow).not.toContain("magnetometer");
+  });
+
   it("close() aborts a pending action modal (no poll, no onActionCompleted) and still closes the verification modal", async () => {
     const onComplete = jest.fn();
     const onActionCompleted = jest.fn();
