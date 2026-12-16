@@ -10,7 +10,9 @@ export function safeReturnTo(value: string | null | undefined): string | null {
     const base = "https://return-to.invalid";
     const url = new URL(value, base);
 
-    return url.origin === base ? `${url.pathname}${url.search}${url.hash}` : null;
+    // Normalizing drops dot segments, so `/.//host` is `//host` by now: check again.
+    if (url.origin !== base || url.pathname.startsWith("//")) return null;
+    return `${url.pathname}${url.search}${url.hash}`;
   } catch {
     return null;
   }
