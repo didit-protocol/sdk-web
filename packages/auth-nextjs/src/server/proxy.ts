@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { DiditSession } from "@didit-protocol/auth-react/provider";
 
 import { CLIENT_HEADER, PATH_HEADER } from "../constants.js";
+import { privateNoStore } from "./cache-control.js";
 import { resolveConfig, type DiditAuthConfig, type Env } from "./config.js";
 import {
   cookieNames,
@@ -61,8 +62,9 @@ const HOSTED_START = new Set(["sign-in", "sign-up", "reauthenticate"]);
 // A step-up's identity check stays open for thirty minutes.
 const STEP_UP_SECONDS = 1800;
 
+/** Keeps a response out of every cache: it is this person's alone, and may carry their session cookies. */
 function noStore<T extends Response>(response: T): T {
-  response.headers.set("Cache-Control", "no-store");
+  response.headers.set("Cache-Control", privateNoStore(response.headers.get("Cache-Control")));
   return response;
 }
 
@@ -462,6 +464,9 @@ async function page(request: NextRequest, config: DiditAuthConfig, options: Didi
   if (resolved.update) headers.set("cookie", rewriteCookieHeader(request.headers.get("cookie"), cookieNames(config), resolved.update));
   const response = NextResponse.next({ request: { headers } });
 
+  // A page that refreshes or clears the session sends its cookies: no shared cache may keep it. A page
+  // whose session is unchanged keeps the caching it asks for.
+  if (resolved.update) noStore(response);
   writeUpdate(response, config, resolved.update);
   return response;
 }

@@ -59,7 +59,7 @@ describe("starting a sign-in", () => {
     expect(decodeURIComponent(returnTo)).toBe("/account?tab=agents");
     await expect(codeChallenge(verifier)).resolves.toBe(hosted.searchParams.get("code_challenge"));
     expect(cookie).toMatchObject({ httpOnly: true, sameSite: "lax", path: "/", maxAge: 600, secure: false });
-    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
   });
 
   it("never returns to another site", async () => {
@@ -242,6 +242,41 @@ describe("pages", () => {
     expect(response.cookies.get("didit_at")!.value).toBe(rotated.access_token);
   });
 
+  it("keeps a page that refreshes or clears the session out of shared caches", async () => {
+    replay({ method: "POST", path: "token/", response: recorded.tokenRotated });
+    const refreshed = await proxy(request("/pricing", { cookies: expired }));
+
+    replay({ method: "POST", path: "token/", response: recorded.tokenInvalidGrant });
+    const cleared = await proxy(request("/pricing", { cookies: expired }));
+
+    replay(
+      { method: "GET", path: "session/", response: recorded.sessionInvalid },
+      { method: "POST", path: "token/", response: recorded.tokenRotated },
+      { method: "GET", path: "session/", response: recorded.session }
+    );
+    const rejected = await proxy(request("/account", { cookies: signedIn }));
+
+    for (const response of [refreshed, cleared, rejected]) {
+      expect(response.headers.get("x-middleware-next")).toBe("1");
+      expect(response.cookies.get("didit_at")).toBeDefined();
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
+    }
+  });
+
+  it("leaves the caching of a page whose session is unchanged to the page", async () => {
+    replay();
+    const anonymous = await proxy(request("/pricing"));
+
+    replay({ method: "GET", path: "session/", response: recorded.session });
+    const signedInPage = await proxy(request("/account", { cookies: signedIn }));
+
+    for (const response of [anonymous, signedInPage]) {
+      expect(response.headers.get("x-middleware-next")).toBe("1");
+      expect(response.headers.get("set-cookie")).toBeNull();
+      expect(response.headers.get("cache-control")).toBeNull();
+    }
+  });
+
   it("keeps public pages up when Didit cannot be reached, and fails protected ones", async () => {
     replay({ method: "POST", path: "token/", response: { status: 503, body: { detail: "unavailable" } } });
     expect((await proxy(request("/", { cookies: expired }))).headers.get("x-middleware-next")).toBe("1");
@@ -256,7 +291,7 @@ describe("the browser routes", () => {
     replay({ method: "GET", path: "session/", response: recorded.session });
     const response = await proxy(request("/auth/session", { cookies: signedIn, headers: fromApp }));
 
-    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
     await expect(response.json()).resolves.toMatchObject({ session: { id: recorded.session.body.sid, user: { email: "person@example.com" } } });
   });
 
@@ -496,7 +531,7 @@ describe("completing a headless sign-in", () => {
     expect(calls[0].headers.get("user-agent")).toBe("Browser/1.0");
     expect(response.cookies.get("didit_at")).toMatchObject({ value: issued.access_token, httpOnly: true, maxAge: 294, path: "/" });
     expect(response.cookies.get("didit_rt")).toMatchObject({ value: `${sessionEnd}.${issued.refresh_token}`, httpOnly: true });
-    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(remaining()).toEqual([]);
   });
 
