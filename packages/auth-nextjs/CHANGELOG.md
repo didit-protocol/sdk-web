@@ -2,6 +2,16 @@
 
 All notable changes to `@didit-protocol/auth-nextjs` are documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- A page response on which the proxy refreshes or clears the session cookies is now sent with
+  `Cache-Control: private, no-store`, so a CDN or other shared cache cannot store it and hand those cookies
+  to someone else. Directives that would let a cache keep it (`public`, `s-maxage`, `max-age`, `stale-*`,
+  `immutable`) are replaced; stricter ones already set are kept. Pages whose session is unchanged keep their
+  own caching. The proxy's own `/auth/*` responses now send `private, no-store` instead of `no-store`.
+
 ## [0.3.0] - 2026-11-25
 
 ### Changed
