@@ -2,6 +2,14 @@
 
 All notable changes to `@didit-protocol/auth-react` are documented in this file.
 
+## [0.3.1] - 2026-12-24
+
+Released with `@didit-protocol/auth` 0.3.1.
+
+### Fixed
+
+- Return paths that normalize to another origin (such as backslash-prefixed paths) are refused and fall back to a safe local path.
+
 ## [0.3.0] - 2026-11-25
 
 Released with `@didit-protocol/auth` 0.3.0.
