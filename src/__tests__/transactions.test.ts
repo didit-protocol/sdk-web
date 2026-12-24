@@ -104,7 +104,7 @@ describe("buildTransactionRequestBody", () => {
     const travelRule: DiditTravelRuleDetails = { beneficiaryData: { name: "John Roe" } };
     const body = buildTransactionRequestBody({ ...fullPayload, travelRule });
 
-    expect(body.travelRule).toEqual({ beneficiaryData: { name: "John Roe" } });
+    expect(body.travelRule).toStrictEqual({ beneficiaryData: { name: "John Roe" } });
   });
 
   it("omits undefined optional fields entirely", () => {
