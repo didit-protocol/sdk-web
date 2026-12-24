@@ -2,6 +2,14 @@
 
 All notable changes to `@didit-protocol/auth` are documented in this file.
 
+## [0.3.1] - 2026-12-24
+
+Released with `@didit-protocol/auth-react` 0.3.1 and `@didit-protocol/auth-nextjs` 0.3.1.
+
+### Changed
+
+- Version alignment with `@didit-protocol/auth-react` 0.3.1 and `@didit-protocol/auth-nextjs` 0.3.1. No code change of its own.
+
 ## [0.3.0] - 2026-11-25
 
 ### Changed
