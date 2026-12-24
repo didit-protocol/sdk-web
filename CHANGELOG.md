@@ -2,6 +2,11 @@
 
 All notable changes to `@didit-protocol/sdk-web` will be documented in this file.
 
+## [0.8.0] - 2026-12-24
+
+### Changed
+- `travelRule.status` is now optional when you submit a transaction. Leave it out: Didit sets the status of the exchange. The README example already did this, but TypeScript refused it. If you send a status, it still travels with the request. TypeScript code that reads `status` from `DiditTravelRuleDetails` must now allow for `undefined`.
+
 ## [0.7.0] - 2026-11-24
 
 ### Changed

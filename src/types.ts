@@ -185,7 +185,8 @@ export interface DiditTransactionDetails {
  * Travel-rule details for travel-rule transactions.
  */
 export interface DiditTravelRuleDetails {
-  status: string;
+  /** Leave it out: Didit sets the status of the exchange. */
+  status?: string;
   protocol?: string;
   required?: boolean;
   obligationsCount?: number;
