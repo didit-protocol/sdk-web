@@ -2,6 +2,19 @@
 
 All notable changes to `@didit-protocol/sdk-web` will be documented in this file.
 
+## [0.8.0] - 2026-12-24
+
+### Added
+- The verification iframe, in a modal and embedded, also allows the motion sensors (`accelerometer`, `gyroscope`, `magnetometer`), so the hosted flow can read how the device moves while a photo or video is taken. If your site sends a `Permissions-Policy` header that turns these sensors off, they stay off. The iframe of a transaction action, such as a wallet ownership proof, does not get them.
+
+### Changed
+- `travelRule.status` is now optional when you submit a transaction. Leave it out: Didit sets the status of the exchange. The README example already did this, but TypeScript refused it. If you send a status, it still travels with the request. TypeScript code that reads `status` from `DiditTravelRuleDetails` must now allow for `undefined`.
+- On a phone held sideways the modal fills the screen, as it already did upright, and its close button stays clear of the display cutout. Computers, tablets and unfolded foldables keep the floating card.
+- Requires `@didit-protocol/signals` 0.3.0. A transaction request now carries facts about how the page is driven, and Didit's servers decide the automation score instead of the page. If your own code imports `@didit-protocol/signals/device`, read the [signals changelog](packages/signals/CHANGELOG.md) first: 0.3.0 removes that entry.
+
+### Fixed
+- With `closeModalOnComplete: false`, closing the modal after a completed verification no longer asks "Exit verification?" and no longer reports a second result, `cancelled`. Closing a verification that is still in progress works as before.
+
 ## [0.7.0] - 2026-11-24
 
 ### Changed

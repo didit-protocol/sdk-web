@@ -9,7 +9,7 @@ import {
 } from "../transactions";
 import { resetDeviceFingerprintForTesting } from "../../packages/signals/src/fingerprint";
 import { installWebCryptoForTests } from "../../packages/signals/src/device/__tests__/_test_setup";
-import type { DiditTransactionPayload } from "../types";
+import type { DiditTransactionPayload, DiditTravelRuleDetails } from "../types";
 
 // The composite hash needs WebCrypto, which the test browser lacks: without it the hash is left out.
 installWebCryptoForTests();
@@ -98,6 +98,13 @@ describe("buildTransactionRequestBody", () => {
       beneficiaryData: { name: "John Roe" },
       metadata: { note: "x" }
     });
+  });
+
+  it("sends travel-rule data without a status when the app gives none", () => {
+    const travelRule: DiditTravelRuleDetails = { beneficiaryData: { name: "John Roe" } };
+    const body = buildTransactionRequestBody({ ...fullPayload, travelRule });
+
+    expect(body.travelRule).toStrictEqual({ beneficiaryData: { name: "John Roe" } });
   });
 
   it("omits undefined optional fields entirely", () => {
