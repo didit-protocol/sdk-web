@@ -26,7 +26,8 @@ function covers(entry: string | RegExp, path: string): boolean {
 
 /**
  * Whether the request's path is one of `matcher`'s: as it arrived or, unless `asRequested`, in its
- * decoded form. Next.js decodes a path once, so this does too. A path that cannot be decoded always is.
+ * decoded form, where a path also covers other upper and lower case. An expression keeps its own flags.
+ * Next.js decodes a path once, so this does too. A path that cannot be decoded always is one of them.
  */
 export function matches(matcher: RouteMatcher | undefined, request: NextRequest, asRequested = false): boolean {
   if (!matcher) return false;
@@ -48,5 +49,9 @@ export function matches(matcher: RouteMatcher | undefined, request: NextRequest,
   const spellings = [decoded, browser, mapEscapes(pathname, (escape, character) => (UNRESERVED.test(character) ? character : escape))];
 
   // An expression can name what stays public, so its answer for an address in the browser's own spelling is final.
-  return list.some((entry) => (typeof entry === "string" || browser !== pathname) && spellings.some((path) => covers(entry, path)));
+  return list.some((entry) =>
+    spellings.some((path) =>
+      typeof entry === "string" ? covers(entry.toLowerCase(), path.toLowerCase()) : browser !== pathname && covers(entry, path)
+    )
+  );
 }

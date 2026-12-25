@@ -237,6 +237,24 @@ describe("pages", () => {
       ["/account", "/es/%61ccount", { nextConfig: { i18n } }],
       ["/account", "/_next/data/build/es/%61ccount.json", { nextConfig: { i18n } }]
     ]);
+    // The only answers that differ from 0.3.2: a protected path in other upper and lower case.
+    const otherCase = cases(true, false, [
+      ["/account", "/ACCOUNT"],
+      ["/account", "/Account/agents"],
+      ["/Account", "/account"],
+      [["/other", "/account"], "/ACCOUNT"],
+      ["/account", "/%41ccount"],
+      ["/account", "/ACCOUNT%2Fagents"],
+      ["/account/", "/ACCOUNT/agents"],
+      ["/café", "/CAF%C3%89/menu"],
+      ["/symbols/%2F", "/SYMBOLS/%2F"],
+      ["/admin", "/Admin/pricing"],
+      ["/admin", "/Admin/pricing", { signInUrl: "/Admin/login" }],
+      ["/admin", "/ADMIN/login", { signInUrl: "/Admin/login" }],
+      ["/account", "/base/ACCOUNT", { nextConfig: { basePath: "/base" } }],
+      ["/account", "/es/ACCOUNT", { nextConfig: { i18n } }],
+      ["/account", "/_next/data/build/es/ACCOUNT.json", { nextConfig: { i18n } }]
+    ]);
     const stillProtected = cases(true, true, [
       ["/account", "/account"],
       ["/account", "/account/"],
@@ -263,10 +281,13 @@ describe("pages", () => {
       ["/account", "/%2561ccount"],
       ["/account", "//account"],
       ["/account", "/x%2F..%2Faccount"],
-      // Upper and lower case differ, as in Next.js's own routes.
-      ["/account", "/ACCOUNT/agents"],
-      ["/admin", "/Admin/pricing"],
+      ["/account", "/ACCOUNTS"],
+      ["/account/", "/ACCOUNT"],
+      ["/symbols/%2F", "/SYMBOLS/plus"],
+      // An expression keeps its own flags.
+      [account, "/ACCOUNT"],
       [account, "/%41CCOUNT"],
+      [/^\/(?!Docs)/, "/Docs/a"],
       // What an expression leaves out stays public in the spelling a browser sends.
       [/^\/(?!docs)/, "/docs/a"],
       [/^\/(?!docs)/, "/docs/a%2Fb"],
@@ -280,6 +301,8 @@ describe("pages", () => {
       // The page signed-out visitors are sent to.
       ["/account/", "/account?redirect_url=%2F", { signInUrl: "/account" }],
       ["/admin", "/Admin/login?redirect_url=%2F", { signInUrl: "/Admin/login" }],
+      ["/admin", "/Admin/login/", { signInUrl: "/Admin/login" }],
+      ["/account/", "/Account?redirect_url=%2F", { signInUrl: "/Account" }],
       ["/sesión", "/sesión", { signInUrl: "/sesión" }],
       ["/sesión", "/sesión/", { signInUrl: "/sesión" }],
       ["/sesión", "/base/sesión", { signInUrl: "/base/sesión", nextConfig: { basePath: "/base" } }],
@@ -287,7 +310,7 @@ describe("pages", () => {
       ["/account", "/pricing", { signInUrl: "http://localhost:port/login" }]
     ]);
 
-    it.each([...added, ...stillProtected, ...stillPublic])("$protect, $path: asked $before in 0.3.1, asks $now", async (entry) => {
+    it.each([...added, ...otherCase, ...stillProtected, ...stillPublic])("$protect, $path: asked $before before, asks $now", async (entry) => {
       replay();
       await expect(asks(entry)).resolves.toBe(entry.now);
     });
@@ -320,7 +343,7 @@ describe("pages", () => {
 
     it("serves the SDK's own routes by their exact spelling only", async () => {
       replay();
-      for (const path of ["/%61uth/sign-in", "/auth%2Fsign-in", "/%61uth/callback?code=a&state=b"]) {
+      for (const path of ["/AUTH/sign-in", "/%61uth/sign-in", "/auth%2Fsign-in", "/%61uth/callback?code=a&state=b"]) {
         expect((await proxy(request(path))).headers.get("x-middleware-next")).toBe("1");
       }
     });
