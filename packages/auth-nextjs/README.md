@@ -43,9 +43,11 @@ that cannot be decoded counts as protected.
 
 - Write an accented path in a regular expression the way a browser sends it:
   `/^\/caf%C3%A9/`, not `/^\/café/`.
-- Upper and lower case differ. Next.js matches the `source` of a rewrite or
-  redirect in any case, so protect such a path with the `i` flag:
-  `/^\/account(\/|$)/i`.
+- A path also covers its other upper and lower case. A regular expression keeps
+  its own flags, so give it the `i` flag: `/^\/account(\/|$)/i`.
+- The page in `signInUrl` stays public in the exact spelling you give it.
+- The proxy guards only the requests its `matcher` runs it for, and Next.js
+  compares a `matcher` path in its exact case. Keep the `matcher` above.
 
 A function gets the request as it arrived, so decode the path before comparing
 it, and protect a path that cannot be decoded:
@@ -54,7 +56,7 @@ it, and protect a path that cannot be decoded:
 diditAuthProxy({
   protect: (request) => {
     try {
-      return decodeURIComponent(request.nextUrl.pathname).startsWith("/account");
+      return decodeURIComponent(request.nextUrl.pathname).toLowerCase().startsWith("/account");
     } catch {
       return true;
     }

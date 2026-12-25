@@ -9,6 +9,8 @@ test("a protected path leads to sign-in however it is written", async ({ baseURL
     "/account%2Fagents",
     "//account",
     "/account/",
+    "/ACCOUNT",
+    "/Account/agents",
     "/%zz/account",
     "/%61ccount?_rsc=1"
   ]) {
