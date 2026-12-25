@@ -422,7 +422,10 @@ async function clientRoute(request: NextRequest, config: DiditAuthConfig, action
 }
 
 async function page(request: NextRequest, config: DiditAuthConfig, options: DiditAuthProxyOptions): Promise<NextResponse> {
-  const isProtected = matches(options.protect, request);
+  const signIn = new URL(options.signInUrl ?? `${config.basePath}/sign-in`, config.redirectUri);
+  // Signed-out visitors are sent to this address, so no other spelling of it may protect it: that would be a loop.
+  const isSignInPage = signIn.origin === new URL(config.redirectUri).origin && signIn.pathname === new URL(request.url).pathname;
+  const isProtected = matches(options.protect, request, isSignInPage);
   const requested = `${request.nextUrl.pathname}${request.nextUrl.search}`;
   let resolved: Resolved;
 
@@ -436,8 +439,6 @@ async function page(request: NextRequest, config: DiditAuthConfig, options: Didi
   }
 
   if (isProtected && !resolved.session) {
-    const signIn = new URL(options.signInUrl ?? `${config.basePath}/sign-in`, config.redirectUri);
-
     signIn.searchParams.set("redirect_url", requested);
     const response = noStore(NextResponse.redirect(signIn));
 

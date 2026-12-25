@@ -39,7 +39,10 @@ export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico).*)
 path covers everything below it, in upper or lower case. Paths and regular
 expressions are compared with the address as requested and decoded, and an
 address that cannot be decoded counts as protected. A regular expression keeps
-its own case: add the `i` flag if the case should not matter.
+its own case: add the `i` flag if the case should not matter. One that names what
+stays public must leave out both spellings of an accented path, for example
+`/^\/(?!café|caf%C3%A9)/`. A path that ends in a slash (`/account/`) covers what
+is below it and not `/account` itself.
 
 A function gets the request as it arrived, so decode the path before comparing
 it, and protect a path that cannot be decoded:
