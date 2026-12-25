@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { defineConfig } from "@playwright/test";
 
@@ -8,7 +9,7 @@ const port = Number(process.env.E2E_PORT ?? 3000);
 const configured =
   Boolean(process.env.DIDIT_PUBLISHABLE_KEY) ||
   [".env.production.local", ".env.local", ".env.production", ".env"]
-    .map((name) => new URL(name, import.meta.url))
+    .map((name) => join(__dirname, name))
     .some((file) => existsSync(file) && /^\s*(export\s+)?DIDIT_PUBLISHABLE_KEY\s*=\s*\S/m.test(readFileSync(file, "utf8")));
 
 export default defineConfig({
