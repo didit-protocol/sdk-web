@@ -12,8 +12,7 @@ All notable changes to `@didit-protocol/auth-nextjs` are documented in this file
 
 ### Changed
 
-- A path in `protect` covers the address in upper and lower case.
-- The README says what a `protect` function has to do itself, and to check the session in pages and handlers too.
+- The README says what a `protect` function has to do itself, when upper and lower case matter, and to check the session in pages and handlers too.
 - Depends on `@didit-protocol/auth` 0.3.2 and `@didit-protocol/auth-react` 0.3.2.
 
 ## [0.3.1] - 2026-12-24

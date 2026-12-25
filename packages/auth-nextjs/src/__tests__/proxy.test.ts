@@ -188,127 +188,118 @@ describe("pages", () => {
   });
 
   describe("comparing protected paths in their decoded form", () => {
-    const guarded = async (protect: RouteMatcher, path: string) =>
-      (await diditAuthProxy({ protect }, ENV)(request(path))).headers.get("location")?.startsWith(`${APP}/auth/sign-in?`) ?? false;
+    interface Case {
+      protect: RouteMatcher;
+      path: string;
+      /** Whether 0.3.1 asked a signed-out visitor to sign in. */
+      before: boolean;
+      now: boolean;
+      signInUrl?: string;
+      nextConfig?: object;
+    }
 
-    it.each([
-      "/%61ccount",
-      "/acc%6Funt/agents",
-      "/account%2Fagents",
-      "/%2561ccount",
-      "/%252561ccount",
-      "//account",
-      "/account/",
-      "/%5Caccount",
-      "/x%2F..%2Faccount",
-      "/account/..%2Fx",
-      "/ACCOUNT/agents",
-      "/%61ccount/100%2525"
-    ])("covers %s with a string and with a regular expression", async (path) => {
+    const asks = async ({ protect, path, signInUrl, nextConfig }: Pick<Case, "protect" | "path" | "signInUrl" | "nextConfig">) => {
+      const response = await diditAuthProxy({ protect, signInUrl }, ENV)(new NextRequest(`${APP}${path}`, { nextConfig }));
+
+      if (response.headers.get("x-middleware-next") === "1") return false;
+      expect(response.headers.get("location")).toContain("redirect_url=");
+      return true;
+    };
+    const cases = (now: boolean, before: boolean, rows: [RouteMatcher, string, Partial<Case>?][]): Case[] =>
+      rows.map(([protect, path, rest]) => ({ protect, path, before, now, ...rest }));
+
+    const account = /^\/account(\/|$)/;
+    const i18n = { locales: ["en", "es"], defaultLocale: "en" };
+
+    // The only answers that differ from 0.3.1: another spelling of a protected path, and a path without a reading.
+    const added = cases(true, false, [
+      ["/account", "/%61ccount"],
+      [account, "/%61ccount"],
+      [["/other", /^\/account(\/|$)/g], "/%61ccount"],
+      ["/account", "/acc%6Funt/agents"],
+      ["/account", "/account%2Fagents"],
+      [account, "/account%2fagents"],
+      ["/account", "/%61ccount/100%2525"],
+      ["/account/", "/%61ccount/agents"],
+      ["/account/", "/account%2Fagents"],
+      ["/es/account", "/%65s/account"],
+      ["/account", "/%zz/account"],
+      [account, "/docs/%ff"],
+      ["/café", "/caf%C3%A9/menu"],
+      ["/caf%C3%A9", "/caf%c3%a9/menu"],
+      ["/caf%C3%A9/menu", "/c%61f%C3%A9%2Fmenu"],
+      [/^\/caf%C3%A9\/menu/, "/c%61f%c3%a9%2Fmenu"],
+      ["/symbols/%2F", "/symbols/%2f"],
+      ["/%40team", "/%40te%61m"],
+      [/^\/@team/, "/%40team"],
+      [/^\/files\/\[x\]/, "/files/%5Bx%5D"],
+      ["/account", "/base/%61ccount", { nextConfig: { basePath: "/base" } }],
+      ["/account", "/es/%61ccount", { nextConfig: { i18n } }],
+      ["/account", "/_next/data/build/es/%61ccount.json", { nextConfig: { i18n } }]
+    ]);
+    const stillProtected = cases(true, true, [
+      ["/account", "/account"],
+      ["/account", "/account/"],
+      ["/account", "/account/agents"],
+      ["/account/", "/account/"],
+      ["/account/", "/account/agents"],
+      [account, "/account/agents"],
+      ["/symbols/%2F", "/symbols/%2F"],
+      [/^\/caf%C3%A9/, "/café/menu"],
+      [/^\/(?!sesión|sesi%C3%B3n)/, "/%61ccount"]
+    ]);
+    const stillPublic = cases(false, false, [
+      ["/account", "/"],
+      ["/account", "/accounts"],
+      ["/account", "/docs/account"],
+      ["/account", "/%61ccounts"],
+      ["/account", "/docs/100%25"],
+      ["/account", "/account%20/x"],
+      ["/account/", "/account"],
+      ["/account/", "/%61ccount"],
+      ["/symbols/%2F", "/symbols/plus"],
+      ["/symbols/%2F", "/symbols/%70lus"],
+      // Next.js decodes once: these are other pages, and it answers `//account` with a redirect to `/account`.
+      ["/account", "/%2561ccount"],
+      ["/account", "//account"],
+      ["/account", "/x%2F..%2Faccount"],
+      // Upper and lower case differ, as in Next.js's own routes.
+      ["/account", "/ACCOUNT/agents"],
+      ["/admin", "/Admin/pricing"],
+      [account, "/%41CCOUNT"],
+      // What an expression leaves out stays public in the spelling a browser sends.
+      [/^\/(?!docs)/, "/docs/a"],
+      [/^\/(?!docs)/, "/docs/a%2Fb"],
+      [/^\/(?!docs\/$)/, "/docs/"],
+      [/^\/(?!@public)/, "/@public/a%2Fb"],
+      [/^\/(?!files\/\[)/, "/files/[x]"],
+      [/^\/(?!sesi%C3%B3n)/, "/sesión"],
+      [/^\/(?!sesión|sesi%C3%B3n)/, "/sesión/ayuda"],
+      [/^\/(?!sesión|sesi%C3%B3n)/, "/sesi%C3%B3n"],
+      [[], "/%zz"],
+      // The page signed-out visitors are sent to.
+      ["/account/", "/account?redirect_url=%2F", { signInUrl: "/account" }],
+      ["/admin", "/Admin/login?redirect_url=%2F", { signInUrl: "/Admin/login" }],
+      ["/sesión", "/sesión", { signInUrl: "/sesión" }],
+      ["/sesión", "/sesión/", { signInUrl: "/sesión" }],
+      ["/sesión", "/base/sesión", { signInUrl: "/base/sesión", nextConfig: { basePath: "/base" } }],
+      // A wrong sign-in URL matters only when somebody has to sign in.
+      ["/account", "/pricing", { signInUrl: "http://localhost:port/login" }]
+    ]);
+
+    it.each([...added, ...stillProtected, ...stillPublic])("$protect, $path: asked $before in 0.3.1, asks $now", async (entry) => {
       replay();
-      await expect(guarded(["/account"], path)).resolves.toBe(true);
-      await expect(guarded("/account", path)).resolves.toBe(true);
-      await expect(guarded(/^\/account(\/|$)/i, path)).resolves.toBe(true);
-      await expect(guarded(["/other", /^\/account(\/|$)/gi], path)).resolves.toBe(true);
+      await expect(asks(entry)).resolves.toBe(entry.now);
     });
 
-    it.each(["/%zz/account", "/docs/%ff", "/%2525252561ccount"])("covers %s, which has no clear reading", async (path) => {
+    it("knows the sign-in page only at the app's own origin", async () => {
       replay();
-      await expect(guarded(["/account"], path)).resolves.toBe(true);
-      await expect(guarded(/^\/account/, path)).resolves.toBe(true);
+      await expect(asks({ protect: "/sesión", path: "/sesión", signInUrl: "https://login.example.com/sesión" })).resolves.toBe(true);
     });
 
-    it.each(["/", "/accounts", "/docs/account", "/%61ccounts", "/docs/100%25", "/docs/a%20b", "/account%20/x"])("leaves %s public", async (path) => {
+    it("reports a wrong sign-in URL when somebody has to sign in", async () => {
       replay();
-      await expect(guarded(["/account"], path)).resolves.toBe(false);
-      await expect(guarded(/^\/account(\/|$)/, path)).resolves.toBe(false);
-    });
-
-    it("keeps the difference a slash at the end of a path makes", async () => {
-      replay();
-      await expect(guarded("/account/", "/account")).resolves.toBe(false);
-      await expect(guarded("/account/", "/%61ccount")).resolves.toBe(false);
-      for (const path of ["/account/", "/account/agents", "/%61ccount/agents", "/account%2Fagents", "//account/", "/x%2F..%2Faccount%2F."]) {
-        await expect(guarded("/account/", path)).resolves.toBe(true);
-      }
-      await expect(guarded(/^\/(?!docs\/$)/, "/docs/")).resolves.toBe(false);
-    });
-
-    it.each<[string, RouteMatcher, string]>([
-      ["below it is protected", "/account/", "/account"],
-      ["is public in both spellings", /^\/(?!sesión|sesi%C3%B3n)/, "/sesión"],
-      ["is public in its encoded spelling", /^\/(?!sesi%C3%B3n)/, "/sesión"]
-    ])("never sends the sign-in page to itself when what %s", async (_, protect, signInUrl) => {
-      const guard = diditAuthProxy({ protect, signInUrl }, ENV);
-
-      replay();
-      const sent = await guard(request(`${signInUrl}/agents`.replace("sesión", "account")));
-      const location = new URL(sent.headers.get("location")!);
-
-      expect(location.pathname).toBe(encodeURI(signInUrl));
-      const landed = await guard(request(`${location.pathname}${location.search}`));
-
-      expect(landed.headers.get("location")).toBeNull();
-      expect(landed.headers.get("x-middleware-next")).toBe("1");
-    });
-
-    it("knows the sign-in page in an app whose addresses end in a slash", async () => {
-      const guard = diditAuthProxy({ protect: /^\/(?!sesi%C3%B3n)/, signInUrl: "/sesión" }, ENV);
-
-      replay();
-      expect((await guard(request("/sesión/"))).headers.get("location")).toBeNull();
-    });
-
-    it("knows the sign-in page below a base path, and only at the app's own origin", async () => {
-      const visit = async (signInUrl: string) =>
-        (
-          await diditAuthProxy({ protect: /^\/(?!sesi%C3%B3n)/, signInUrl }, ENV)(
-            new NextRequest(`${APP}/base/sesión`, { nextConfig: { basePath: "/base" } })
-          )
-        ).headers.get("location");
-
-      replay();
-      expect(await visit("/base/sesión")).toBeNull();
-      expect(await visit("https://login.example.com/base/sesión")).toContain("https://login.example.com/");
-    });
-
-    it("keeps a path public when an expression leaves out both of its spellings", async () => {
-      const protect = /^\/(?!sesión|sesi%C3%B3n)/;
-
-      replay();
-      for (const path of ["/sesión", "/sesi%C3%B3n", "/sesión/ayuda"]) await expect(guarded(protect, path)).resolves.toBe(false);
-      await expect(guarded(protect, "/%61ccount")).resolves.toBe(true);
-    });
-
-    it("protects nothing without a path to protect", async () => {
-      replay();
-      await expect(guarded([], "/%zz")).resolves.toBe(false);
-    });
-
-    it("keeps a regular expression's own case, and one that names the public pages", async () => {
-      replay();
-      await expect(guarded(/^\/account/, "/ACCOUNT")).resolves.toBe(false);
-      await expect(guarded(/^\/(?!docs)/, "/docs/a")).resolves.toBe(false);
-      await expect(guarded(/^\/(?!docs)/, "/docs%2F..%2Faccount")).resolves.toBe(true);
-    });
-
-    it.each(["/café", "/caf%C3%A9", /^\/café/, /^\/caf%C3%A9/])("covers every spelling of an accented path with %s", async (protect) => {
-      replay();
-      for (const path of ["/café/menu", "/caf%C3%A9/menu", "/caf%c3%a9/menu", "/c%61f%c3%a9/menu"]) {
-        await expect(guarded(protect, path)).resolves.toBe(true);
-      }
-    });
-
-    it("covers the path below a base path and a language prefix, and that of a data request", async () => {
-      const visit = async (url: string, nextConfig: object) =>
-        (await proxy(new NextRequest(`${APP}${url}`, { nextConfig }))).headers.get("location");
-      const i18n = { locales: ["en", "es"], defaultLocale: "en" };
-
-      replay();
-      expect(await visit("/base/%61ccount", { basePath: "/base" })).toContain("/auth/sign-in?");
-      expect(await visit("/es/%61ccount", { i18n })).toContain("/auth/sign-in?");
-      expect(await visit("/_next/data/build/es/%61ccount.json", { i18n })).toContain("/auth/sign-in?");
-      await expect(guarded("/es/account", "/%65s/account")).resolves.toBe(true);
+      await expect(asks({ protect: "/account", path: "/account", signInUrl: "http://localhost:port/login" })).rejects.toThrow("Invalid URL");
     });
 
     it("lets a signed-in person through, and back to the address they asked for", async () => {
@@ -323,7 +314,7 @@ describe("pages", () => {
       const protect = jest.fn(() => false);
 
       replay();
-      await expect(guarded(protect, "/%61ccount")).resolves.toBe(false);
+      await expect(asks({ protect, path: "/%61ccount" })).resolves.toBe(false);
       expect(protect).toHaveBeenCalledWith(expect.objectContaining({ nextUrl: expect.objectContaining({ pathname: "/%61ccount" }) }));
     });
 
