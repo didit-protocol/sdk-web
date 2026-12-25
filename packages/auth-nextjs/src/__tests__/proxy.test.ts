@@ -224,6 +224,62 @@ describe("pages", () => {
       await expect(guarded(/^\/account(\/|$)/, path)).resolves.toBe(false);
     });
 
+    it("keeps the difference a slash at the end of a path makes", async () => {
+      replay();
+      await expect(guarded("/account/", "/account")).resolves.toBe(false);
+      await expect(guarded("/account/", "/%61ccount")).resolves.toBe(false);
+      for (const path of ["/account/", "/account/agents", "/%61ccount/agents", "/account%2Fagents", "//account/", "/x%2F..%2Faccount%2F."]) {
+        await expect(guarded("/account/", path)).resolves.toBe(true);
+      }
+      await expect(guarded(/^\/(?!docs\/$)/, "/docs/")).resolves.toBe(false);
+    });
+
+    it.each<[string, RouteMatcher, string]>([
+      ["below it is protected", "/account/", "/account"],
+      ["is public in both spellings", /^\/(?!sesión|sesi%C3%B3n)/, "/sesión"],
+      ["is public in its encoded spelling", /^\/(?!sesi%C3%B3n)/, "/sesión"]
+    ])("never sends the sign-in page to itself when what %s", async (_, protect, signInUrl) => {
+      const guard = diditAuthProxy({ protect, signInUrl }, ENV);
+
+      replay();
+      const sent = await guard(request(`${signInUrl}/agents`.replace("sesión", "account")));
+      const location = new URL(sent.headers.get("location")!);
+
+      expect(location.pathname).toBe(encodeURI(signInUrl));
+      const landed = await guard(request(`${location.pathname}${location.search}`));
+
+      expect(landed.headers.get("location")).toBeNull();
+      expect(landed.headers.get("x-middleware-next")).toBe("1");
+    });
+
+    it("knows the sign-in page in an app whose addresses end in a slash", async () => {
+      const guard = diditAuthProxy({ protect: /^\/(?!sesi%C3%B3n)/, signInUrl: "/sesión" }, ENV);
+
+      replay();
+      expect((await guard(request("/sesión/"))).headers.get("location")).toBeNull();
+    });
+
+    it("knows the sign-in page below a base path, and only at the app's own origin", async () => {
+      const visit = async (signInUrl: string) =>
+        (
+          await diditAuthProxy({ protect: /^\/(?!sesi%C3%B3n)/, signInUrl }, ENV)(
+            new NextRequest(`${APP}/base/sesión`, { nextConfig: { basePath: "/base" } })
+          )
+        ).headers.get("location");
+
+      replay();
+      expect(await visit("/base/sesión")).toBeNull();
+      expect(await visit("https://login.example.com/base/sesión")).toContain("https://login.example.com/");
+    });
+
+    it("keeps a path public when an expression leaves out both of its spellings", async () => {
+      const protect = /^\/(?!sesión|sesi%C3%B3n)/;
+
+      replay();
+      for (const path of ["/sesión", "/sesi%C3%B3n", "/sesión/ayuda"]) await expect(guarded(protect, path)).resolves.toBe(false);
+      await expect(guarded(protect, "/%61ccount")).resolves.toBe(true);
+    });
+
     it("protects nothing without a path to protect", async () => {
       replay();
       await expect(guarded([], "/%zz")).resolves.toBe(false);

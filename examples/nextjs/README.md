@@ -31,6 +31,7 @@ sign-up with the emailed code, server rendering, token refresh, agent
 revocation, signing in again, sign-out and password reset. It reads the emails
 from `E2E_MAILBOX`, a JSON Lines file with one `{ "to", "subject", "html" }`
 object per email your test environment sends, and is skipped without it.
+`e2e/protect.spec.ts` checks the protected paths and needs only the built app.
 
 ```bash
 npm run build

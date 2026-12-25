@@ -15,6 +15,11 @@ export default defineConfig({
   webServer: {
     command: `npx next start -p ${port}`,
     url: `http://localhost:${port}/`,
-    reuseExistingServer: true
+    reuseExistingServer: true,
+    // The tests that need no Frontend API also run without one: any well-formed key starts the app.
+    env: {
+      DIDIT_PUBLISHABLE_KEY: process.env.DIDIT_PUBLISHABLE_KEY ?? `pk_test_${Buffer.from("https://auth.example.com").toString("base64url")}`,
+      DIDIT_REDIRECT_URI: process.env.DIDIT_REDIRECT_URI ?? `http://localhost:${port}/auth/callback`
+    }
   }
 });
