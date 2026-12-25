@@ -35,6 +35,37 @@ export default diditAuthProxy({ protect: ["/account"] });
 export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"] };
 ```
 
+`protect` takes a path, a regular expression, a list of them, or a function. A
+path covers everything below it; one that ends in a slash (`/account/`) covers
+what is below it and not `/account` itself. Paths and regular expressions are
+compared with the address as requested and in its decoded form, and an address
+that cannot be decoded counts as protected.
+
+- Write an accented path in a regular expression the way a browser sends it:
+  `/^\/caf%C3%A9/`, not `/^\/café/`.
+- Upper and lower case differ. Next.js matches the `source` of a rewrite or
+  redirect in any case, so protect such a path with the `i` flag:
+  `/^\/account(\/|$)/i`.
+
+A function gets the request as it arrived, so decode the path before comparing
+it, and protect a path that cannot be decoded:
+
+```ts
+diditAuthProxy({
+  protect: (request) => {
+    try {
+      return decodeURIComponent(request.nextUrl.pathname).startsWith("/account");
+    } catch {
+      return true;
+    }
+  }
+});
+```
+
+`protect` decides by the address alone. Also call `auth.protect()` in every page
+and check `auth()` in every route handler and server action that reads or
+changes private data, as below.
+
 ```tsx
 // app/layout.tsx
 import { DiditAuth } from "@didit-protocol/auth-nextjs";
