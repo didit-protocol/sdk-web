@@ -16,16 +16,34 @@ function browserSpelling(path: string): string {
   return mapEscapes(path, (escape, character) => (BROWSER_ESCAPE.test(escape) ? escape : character));
 }
 
+/** The path in the forms an entry may be written in, or null when it cannot be decoded. */
+function spellings(path: string): string[] | null {
+  try {
+    // An entry may itself hold escapes (`/caf%C3%A9`, `/symbols/%2F`).
+    return [
+      decodeURIComponent(path),
+      browserSpelling(path),
+      mapEscapes(path, (escape, character) => (UNRESERVED.test(character) ? character : escape))
+    ];
+  } catch {
+    return null;
+  }
+}
+
+/** The path in lower case. Next.js knows its base path only in the exact case, so it reads the lowered address again. */
+function lowerCasePath(request: NextRequest): string {
+  const url = request.nextUrl.clone();
+
+  url.href = url.href.toLowerCase();
+  return url.pathname;
+}
+
 function covers(entry: string | RegExp, path: string): boolean {
   if (typeof entry !== "string") {
     entry.lastIndex = 0;
     return entry.test(path);
   }
   return path === entry || path.startsWith(entry.endsWith("/") ? entry : `${entry}/`);
-}
-
-function coversInAnyCase(entry: string, path: string): boolean {
-  return covers(entry.toLowerCase(), path.toLowerCase());
 }
 
 /**
@@ -41,19 +59,17 @@ export function matches(matcher: RouteMatcher | undefined, request: NextRequest,
 
   if (list.some((entry) => covers(entry, pathname))) return true;
   if (asRequested || list.length === 0) return false;
-  let decoded: string;
+  const decoded = spellings(pathname);
 
-  try {
-    decoded = decodeURIComponent(pathname);
-  } catch {
-    return true;
-  }
-  const browser = browserSpelling(pathname);
-  // An entry may itself hold escapes (`/caf%C3%A9`, `/symbols/%2F`), so it is compared with those spellings too.
-  const spellings = [decoded, browser, mapEscapes(pathname, (escape, character) => (UNRESERVED.test(character) ? character : escape))];
-
+  if (!decoded) return true;
+  // Decoding can bring back upper case (`%41`), so the decoded forms are lowered too.
+  const lowered = [...decoded, ...(spellings(lowerCasePath(request)) ?? [])].map((path) => path.toLowerCase());
   // An expression can name what stays public, so its answer for an address in the browser's own spelling is final.
+  const isBrowserSpelling = browserSpelling(pathname) === pathname;
+
   return list.some((entry) =>
-    spellings.some((path) => (typeof entry === "string" ? coversInAnyCase(entry, path) : browser !== pathname && covers(entry, path)))
+    typeof entry === "string"
+      ? lowered.some((path) => covers(entry.toLowerCase(), path))
+      : !isBrowserSpelling && decoded.some((path) => covers(entry, path))
   );
 }

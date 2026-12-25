@@ -252,6 +252,8 @@ describe("pages", () => {
       ["/admin", "/Admin/pricing", { signInUrl: "/Admin/login" }],
       ["/admin", "/ADMIN/login", { signInUrl: "/Admin/login" }],
       ["/account", "/base/ACCOUNT", { nextConfig: { basePath: "/base" } }],
+      ["/account", "/BASE/account", { nextConfig: { basePath: "/base" } }],
+      ["/account", "/Base/ES/%41ccount", { nextConfig: { basePath: "/base", i18n } }],
       ["/account", "/es/ACCOUNT", { nextConfig: { i18n } }],
       ["/account", "/_next/data/build/es/ACCOUNT.json", { nextConfig: { i18n } }]
     ]);
@@ -282,6 +284,8 @@ describe("pages", () => {
       ["/account", "//account"],
       ["/account", "/x%2F..%2Faccount"],
       ["/account", "/ACCOUNTS"],
+      ["/account", "/BASE/pricing", { nextConfig: { basePath: "/base" } }],
+      ["/account", "/base/base/account", { nextConfig: { basePath: "/base" } }],
       ["/account/", "/ACCOUNT"],
       ["/symbols/%2F", "/SYMBOLS/plus"],
       // An expression keeps its own flags.
