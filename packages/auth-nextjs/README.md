@@ -45,7 +45,8 @@ that cannot be decoded counts as protected.
   `/^\/caf%C3%A9/`, not `/^\/café/`.
 - A path also covers its other upper and lower case. A regular expression keeps
   its own flags, so give it the `i` flag: `/^\/account(\/|$)/i`.
-- The page in `signInUrl` stays public in the exact spelling you give it.
+- A `signInUrl` that differs from a protected path only in upper and lower case
+  stays public in its exact spelling.
 - The proxy guards only the requests Next.js runs it for. Keep the `matcher`
   above: Next.js compares a `matcher`, and your `basePath`, in the exact case.
 

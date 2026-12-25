@@ -7,7 +7,7 @@ All notable changes to `@didit-protocol/auth-nextjs` are documented in this file
 ### Security
 
 - A path in the proxy's `protect` option now also covers its other upper and lower case. Everyone who uses `protect` should update.
-  The page in `signInUrl` stays public in its exact spelling, and a regular expression keeps its own flags: give it the `i` flag.
+  A `signInUrl` that differs from a protected path only in case stays public in its exact spelling. A regular expression keeps its own flags: give it the `i` flag.
 
 ### Changed
 
