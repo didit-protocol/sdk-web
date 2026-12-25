@@ -255,6 +255,14 @@ describe("pages", () => {
       await expect(guarded("/es/account", "/%65s/account")).resolves.toBe(true);
     });
 
+    it("lets a signed-in person through, and back to the address they asked for", async () => {
+      replay({ method: "GET", path: "session/", response: recorded.session });
+      const allowed = await proxy(request("/%61ccount", { cookies: signedIn }));
+
+      expect(allowed.headers.get("x-middleware-next")).toBe("1");
+      expect((await proxy(request("/%61ccount?x=1"))).headers.get("location")).toBe(`${APP}/auth/sign-in?redirect_url=%2F%2561ccount%3Fx%3D1`);
+    });
+
     it("gives a function the request as it arrived", async () => {
       const protect = jest.fn(() => false);
 
