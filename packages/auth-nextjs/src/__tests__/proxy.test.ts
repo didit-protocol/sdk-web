@@ -252,6 +252,13 @@ describe("pages", () => {
       expect(landed.headers.get("x-middleware-next")).toBe("1");
     });
 
+    it("knows the sign-in page in an app whose addresses end in a slash", async () => {
+      const guard = diditAuthProxy({ protect: /^\/(?!sesi%C3%B3n)/, signInUrl: "/sesión" }, ENV);
+
+      replay();
+      expect((await guard(request("/sesión/"))).headers.get("location")).toBeNull();
+    });
+
     it("knows the sign-in page below a base path, and only at the app's own origin", async () => {
       const visit = async (signInUrl: string) =>
         (
