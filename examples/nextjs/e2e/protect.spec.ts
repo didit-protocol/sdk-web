@@ -7,7 +7,6 @@ test("a protected path leads to sign-in however it is written", async ({ baseURL
     "/%61ccount",
     "/acc%6Funt/agents",
     "/account%2Fagents",
-    "/%2561ccount",
     "//account",
     "/account/",
     "/%zz/account",
@@ -20,5 +19,6 @@ test("a protected path leads to sign-in however it is written", async ({ baseURL
     expect(response.status(), path).toBe(307);
     expect(new URL(response.headers().location, baseURL).pathname, path).toBe("/auth/sign-in");
   }
-  expect((await request.get("/accounts", { maxRedirects: 0 })).status()).toBe(404);
+  // Not the protected page: Next.js decodes a path once.
+  for (const path of ["/accounts", "/%2561ccount"]) expect((await request.get(`${baseURL}${path}`, { maxRedirects: 0 })).status(), path).toBe(404);
 });
