@@ -310,7 +310,7 @@ describe("pages", () => {
       ["/account", "/pricing", { signInUrl: "http://localhost:port/login" }]
     ]);
 
-    it.each([...added, ...otherCase, ...stillProtected, ...stillPublic])("$protect, $path: asked $before in 0.3.1, asks $now", async (entry) => {
+    it.each([...added, ...otherCase, ...stillProtected, ...stillPublic])("$protect, $path: asked $before before, asks $now", async (entry) => {
       replay();
       await expect(asks(entry)).resolves.toBe(entry.now);
     });
