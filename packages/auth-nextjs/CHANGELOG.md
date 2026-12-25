@@ -2,6 +2,18 @@
 
 All notable changes to `@didit-protocol/auth-nextjs` are documented in this file.
 
+## [0.3.3] - 2026-12-25
+
+### Security
+
+- A path in the proxy's `protect` option now also covers its other upper and lower case. Everyone who uses `protect` should update.
+  A `signInUrl` that differs from a protected path only in case stays public in its exact spelling. A regular expression keeps its own flags: give it the `i` flag.
+
+### Changed
+
+- The README says to keep the proxy's `matcher` broad.
+- Depends on `@didit-protocol/auth` 0.3.3 and `@didit-protocol/auth-react` 0.3.3.
+
 ## [0.3.2] - 2026-12-25
 
 ### Security
