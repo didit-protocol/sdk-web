@@ -13,7 +13,7 @@ test("a protected path leads to sign-in however it is written", async ({ baseURL
     "/%zz/account",
     "/%61ccount?_rsc=1"
   ]) {
-    let response = await request.get(path, { maxRedirects: 0 });
+    let response = await request.get(`${baseURL}${path}`, { maxRedirects: 0 });
 
     // Next.js first redirects a repeated or trailing slash to the plain path.
     if (response.status() === 308) response = await request.get(new URL(response.headers().location, baseURL).href, { maxRedirects: 0 });
