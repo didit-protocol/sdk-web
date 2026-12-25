@@ -82,6 +82,28 @@ test("a protected page sends a signed-out visitor to the hosted sign-in", async 
   expect(transaction?.sameSite).toBe("Lax");
 });
 
+test("a protected path leads to sign-in however it is written", async () => {
+  for (const path of [
+    "/account",
+    "/%61ccount",
+    "/acc%6Funt/agents",
+    "/account%2Fagents",
+    "/%2561ccount",
+    "//account",
+    "/account/",
+    "/%zz/account",
+    "/%61ccount?_rsc=1"
+  ]) {
+    let response = await page.request.get(`${APP}${path}`, { maxRedirects: 0 });
+
+    // Next.js first redirects a repeated or trailing slash to the plain path.
+    if (response.status() === 308) response = await page.request.get(new URL(response.headers().location, APP).href, { maxRedirects: 0 });
+    expect(response.status(), path).toBe(307);
+    expect(new URL(response.headers().location, APP).pathname, path).toBe("/auth/sign-in");
+  }
+  expect((await page.request.get(`${APP}/accounts`, { maxRedirects: 0 })).status()).toBe(404);
+});
+
 test("sign up with an email code lands back in the app, signed in", async () => {
   await page.goto("/sign-up");
   const state = new URL(page.url()).searchParams.get("state")!;

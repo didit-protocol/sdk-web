@@ -2,6 +2,20 @@
 
 All notable changes to `@didit-protocol/auth-nextjs` are documented in this file.
 
+## [0.3.2] - 2026-12-25
+
+### Security
+
+- Repairs a security fault in the proxy's `protect` option: some spellings of a protected address were treated as public. Everyone who uses `protect` should update.
+  Paths and regular expressions are now also compared with the address in its decoded form, and an address that cannot be decoded counts as protected.
+  Pages and handlers that call `auth.protect()` or check `auth()` themselves were not affected.
+
+### Changed
+
+- A path in `protect` covers the address in upper and lower case.
+- The README says what a `protect` function has to do itself, and to check the session in pages and handlers too.
+- Depends on `@didit-protocol/auth` 0.3.2 and `@didit-protocol/auth-react` 0.3.2.
+
 ## [0.3.1] - 2026-12-24
 
 ### Fixed

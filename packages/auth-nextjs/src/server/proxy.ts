@@ -18,6 +18,7 @@ import {
 import { callbackFailureCopy, negotiateLocale } from "./locale.js";
 import { codeChallenge, randomString, timingSafeEqual } from "./pkce.js";
 import { safeReturnTo } from "./return-to.js";
+import { matches, type RouteMatcher } from "./route-matcher.js";
 import {
   DiditAuthApiError,
   endSession,
@@ -34,10 +35,12 @@ import {
 } from "./runtime-api.js";
 import { cachedSession, forgetSession, primeSession, refreshOnce } from "./session-cache.js";
 
-export type RouteMatcher = string | RegExp | ReadonlyArray<string | RegExp> | ((request: NextRequest) => boolean);
-
 export interface DiditAuthProxyOptions {
-  /** Paths that need a signed-in person. A string covers the path and everything below it. */
+  /**
+   * Paths that need a signed-in person. A string covers the path and everything below it. Strings and
+   * regular expressions are compared with the path as requested and decoded; a function gets the
+   * request as it arrived and decodes the path itself.
+   */
   protect?: RouteMatcher;
   /** Where signed-out visitors of a protected path go. Defaults to `/auth/sign-in`. */
   signInUrl?: string;
@@ -416,23 +419,6 @@ async function clientRoute(request: NextRequest, config: DiditAuthConfig, action
 
   writeUpdate(response, config, resolved.update);
   return response;
-}
-
-function matches(matcher: RouteMatcher | undefined, request: NextRequest): boolean {
-  if (!matcher) return false;
-  if (typeof matcher === "function") return matcher(request);
-  const path = request.nextUrl.pathname;
-  const list: ReadonlyArray<string | RegExp> = typeof matcher === "string" || matcher instanceof RegExp ? [matcher] : matcher;
-
-  return list.some((entry) => {
-    if (typeof entry !== "string") {
-      entry.lastIndex = 0;
-      return entry.test(path);
-    }
-    const prefix = entry.endsWith("/") ? entry : `${entry}/`;
-
-    return path === entry || path.startsWith(prefix);
-  });
 }
 
 async function page(request: NextRequest, config: DiditAuthConfig, options: DiditAuthProxyOptions): Promise<NextResponse> {

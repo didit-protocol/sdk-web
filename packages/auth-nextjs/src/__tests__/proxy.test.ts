@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 
 import { codeChallenge } from "../server/pkce";
 import { diditAuthProxy } from "../server/proxy";
+import type { RouteMatcher } from "../server/route-matcher";
 import { resetCaches } from "../server/session-cache";
 import { coreFixture, ENV, FRONTEND_API, KEYS, recorded, replay } from "./replay";
 
@@ -184,6 +185,98 @@ describe("pages", () => {
 
     expect(response.status).toBe(307);
     expect(response.headers.get("location")).toBe(`${APP}/auth/sign-in?redirect_url=%2Faccount%2Fagents%3Fx%3D1`);
+  });
+
+  describe("comparing protected paths in their decoded form", () => {
+    const guarded = async (protect: RouteMatcher, path: string) =>
+      (await diditAuthProxy({ protect }, ENV)(request(path))).headers.get("location")?.startsWith(`${APP}/auth/sign-in?`) ?? false;
+
+    it.each([
+      "/%61ccount",
+      "/acc%6Funt/agents",
+      "/account%2Fagents",
+      "/%2561ccount",
+      "/%252561ccount",
+      "//account",
+      "/account/",
+      "/%5Caccount",
+      "/x%2F..%2Faccount",
+      "/account/..%2Fx",
+      "/ACCOUNT/agents",
+      "/%61ccount/100%2525"
+    ])("covers %s with a string and with a regular expression", async (path) => {
+      replay();
+      await expect(guarded(["/account"], path)).resolves.toBe(true);
+      await expect(guarded("/account", path)).resolves.toBe(true);
+      await expect(guarded(/^\/account(\/|$)/i, path)).resolves.toBe(true);
+      await expect(guarded(["/other", /^\/account(\/|$)/gi], path)).resolves.toBe(true);
+    });
+
+    it.each(["/%zz/account", "/docs/%ff", "/%2525252561ccount"])("covers %s, which has no clear reading", async (path) => {
+      replay();
+      await expect(guarded(["/account"], path)).resolves.toBe(true);
+      await expect(guarded(/^\/account/, path)).resolves.toBe(true);
+    });
+
+    it.each(["/", "/accounts", "/docs/account", "/%61ccounts", "/docs/100%25", "/docs/a%20b", "/account%20/x"])("leaves %s public", async (path) => {
+      replay();
+      await expect(guarded(["/account"], path)).resolves.toBe(false);
+      await expect(guarded(/^\/account(\/|$)/, path)).resolves.toBe(false);
+    });
+
+    it("protects nothing without a path to protect", async () => {
+      replay();
+      await expect(guarded([], "/%zz")).resolves.toBe(false);
+    });
+
+    it("keeps a regular expression's own case, and one that names the public pages", async () => {
+      replay();
+      await expect(guarded(/^\/account/, "/ACCOUNT")).resolves.toBe(false);
+      await expect(guarded(/^\/(?!docs)/, "/docs/a")).resolves.toBe(false);
+      await expect(guarded(/^\/(?!docs)/, "/docs%2F..%2Faccount")).resolves.toBe(true);
+    });
+
+    it.each(["/café", "/caf%C3%A9", /^\/café/, /^\/caf%C3%A9/])("covers every spelling of an accented path with %s", async (protect) => {
+      replay();
+      for (const path of ["/café/menu", "/caf%C3%A9/menu", "/caf%c3%a9/menu", "/c%61f%c3%a9/menu"]) {
+        await expect(guarded(protect, path)).resolves.toBe(true);
+      }
+    });
+
+    it("covers the path below a base path and a language prefix, and that of a data request", async () => {
+      const visit = async (url: string, nextConfig: object) =>
+        (await proxy(new NextRequest(`${APP}${url}`, { nextConfig }))).headers.get("location");
+      const i18n = { locales: ["en", "es"], defaultLocale: "en" };
+
+      replay();
+      expect(await visit("/base/%61ccount", { basePath: "/base" })).toContain("/auth/sign-in?");
+      expect(await visit("/es/%61ccount", { i18n })).toContain("/auth/sign-in?");
+      expect(await visit("/_next/data/build/es/%61ccount.json", { i18n })).toContain("/auth/sign-in?");
+      await expect(guarded("/es/account", "/%65s/account")).resolves.toBe(true);
+    });
+
+    it("lets a signed-in person through, and back to the address they asked for", async () => {
+      replay({ method: "GET", path: "session/", response: recorded.session });
+      const allowed = await proxy(request("/%61ccount", { cookies: signedIn }));
+
+      expect(allowed.headers.get("x-middleware-next")).toBe("1");
+      expect((await proxy(request("/%61ccount?x=1"))).headers.get("location")).toBe(`${APP}/auth/sign-in?redirect_url=%2F%2561ccount%3Fx%3D1`);
+    });
+
+    it("gives a function the request as it arrived", async () => {
+      const protect = jest.fn(() => false);
+
+      replay();
+      await expect(guarded(protect, "/%61ccount")).resolves.toBe(false);
+      expect(protect).toHaveBeenCalledWith(expect.objectContaining({ nextUrl: expect.objectContaining({ pathname: "/%61ccount" }) }));
+    });
+
+    it("serves the SDK's own routes by their exact spelling only", async () => {
+      replay();
+      for (const path of ["/%61uth/sign-in", "/auth%2Fsign-in", "/%61uth/callback?code=a&state=b"]) {
+        expect((await proxy(request(path))).headers.get("x-middleware-next")).toBe("1");
+      }
+    });
   });
 
   it("checks a protected page's session with Didit once, then reuses it", async () => {
