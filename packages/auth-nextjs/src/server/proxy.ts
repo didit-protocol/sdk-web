@@ -421,16 +421,25 @@ async function clientRoute(request: NextRequest, config: DiditAuthConfig, action
   return response;
 }
 
+/** Whether this request is for the page signed-out visitors are sent to. */
+function isSignInPage(request: NextRequest, config: DiditAuthConfig, signInUrl: string): boolean {
+  try {
+    const signIn = new URL(signInUrl, config.redirectUri);
+
+    return signIn.origin === new URL(config.redirectUri).origin && withoutSlash(signIn.pathname) === withoutSlash(new URL(request.url).pathname);
+  } catch {
+    return false;
+  }
+}
+
 function withoutSlash(path: string): string {
   return path.replace(/\/$/, "");
 }
 
 async function page(request: NextRequest, config: DiditAuthConfig, options: DiditAuthProxyOptions): Promise<NextResponse> {
-  const signIn = new URL(options.signInUrl ?? `${config.basePath}/sign-in`, config.redirectUri);
-  // Signed-out visitors are sent to this address, so no other spelling of it may protect it: that would be a loop.
-  const isSignInPage =
-    signIn.origin === new URL(config.redirectUri).origin && withoutSlash(signIn.pathname) === withoutSlash(new URL(request.url).pathname);
-  const isProtected = matches(options.protect, request, isSignInPage);
+  const signInUrl = options.signInUrl ?? `${config.basePath}/sign-in`;
+  // The sign-in page is compared only as requested: no other spelling of it may send it to itself.
+  const isProtected = matches(options.protect, request, isSignInPage(request, config, signInUrl));
   const requested = `${request.nextUrl.pathname}${request.nextUrl.search}`;
   let resolved: Resolved;
 
@@ -444,6 +453,8 @@ async function page(request: NextRequest, config: DiditAuthConfig, options: Didi
   }
 
   if (isProtected && !resolved.session) {
+    const signIn = new URL(signInUrl, config.redirectUri);
+
     signIn.searchParams.set("redirect_url", requested);
     const response = noStore(NextResponse.redirect(signIn));
 

@@ -1,6 +1,15 @@
+import { existsSync, readFileSync } from "node:fs";
+
 import { defineConfig } from "@playwright/test";
 
 const port = Number(process.env.E2E_PORT ?? 3000);
+
+// The files `next start` reads its settings from.
+const configured =
+  Boolean(process.env.DIDIT_PUBLISHABLE_KEY) ||
+  [".env.production.local", ".env.local", ".env.production", ".env"]
+    .map((name) => new URL(name, import.meta.url))
+    .some((file) => existsSync(file) && /^\s*(export\s+)?DIDIT_PUBLISHABLE_KEY\s*=\s*\S/m.test(readFileSync(file, "utf8")));
 
 export default defineConfig({
   testDir: "./e2e",
@@ -17,9 +26,11 @@ export default defineConfig({
     url: `http://localhost:${port}/`,
     reuseExistingServer: true,
     // The tests that need no Frontend API also run without one: any well-formed key starts the app.
-    env: {
-      DIDIT_PUBLISHABLE_KEY: process.env.DIDIT_PUBLISHABLE_KEY ?? `pk_test_${Buffer.from("https://auth.example.com").toString("base64url")}`,
-      DIDIT_REDIRECT_URI: process.env.DIDIT_REDIRECT_URI ?? `http://localhost:${port}/auth/callback`
-    }
+    env: configured
+      ? {}
+      : {
+          DIDIT_PUBLISHABLE_KEY: `pk_test_${Buffer.from("https://auth.example.com").toString("base64url")}`,
+          DIDIT_REDIRECT_URI: `http://localhost:${port}/auth/callback`
+        }
   }
 });
