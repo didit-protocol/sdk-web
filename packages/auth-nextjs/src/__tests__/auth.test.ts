@@ -47,7 +47,7 @@ describe("auth()", () => {
     const { href: _returnedTo, ...approved } = check.outcome;
 
     requestWith({ didit_at: recorded.tokenIssued.body.access_token });
-    await expect((await auth()).getStepUp(check.contact.id)).resolves.toEqual({ ...approved, amount: null, currency: null });
+    await expect((await auth()).getStepUp(check.contact.id)).resolves.toEqual(approved);
     expect(calls[1].headers.get("authorization")).toBe(`Bearer ${recorded.tokenIssued.body.access_token}`);
   });
 

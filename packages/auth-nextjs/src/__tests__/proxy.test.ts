@@ -608,7 +608,7 @@ describe("step-up", () => {
       request("/auth/step-up", { method: "POST", cookies: signedIn, headers: fromApp, body: { ...notRequired.request.body, redirect_url: "/payouts" } })
     );
 
-    await expect(response.json()).resolves.toEqual({ stepUp: { ...check.payout, amount: null, currency: null } });
+    await expect(response.json()).resolves.toEqual({ stepUp: check.payout });
     expect(calls[1].body).toEqual({ ...notRequired.request.body, return_to: ENV.DIDIT_REDIRECT_URI });
     expect(calls[1].headers.get("authorization")).toBe(`Bearer ${issued.access_token}`);
     expect(response.cookies.get("didit_su")).toBeUndefined();
@@ -621,7 +621,7 @@ describe("step-up", () => {
       request("/auth/step-up", { method: "POST", cookies: signedIn, headers: fromApp, body: { action: "contact", redirect_url: "/account/security?tab=email" } })
     );
 
-    await expect(response.json()).resolves.toEqual({ stepUp: { ...check.contact, amount: null, currency: null }, verificationUrl: check.verificationUrl });
+    await expect(response.json()).resolves.toEqual({ stepUp: check.contact, verificationUrl: check.verificationUrl });
     expect(response.cookies.get("didit_su")).toMatchObject({ value: "/account/security?tab=email", httpOnly: true, maxAge: 1800 });
   });
 
@@ -649,8 +649,8 @@ describe("step-up", () => {
     const read = () => proxy(request(`/auth/step-up/${check.contact.id}`, { cookies: signedIn, headers: fromApp }));
 
     // The recording's first read came from an address claiming approval before the check ran.
-    await expect((await read()).json()).resolves.toEqual({ stepUp: { ...check.forged, amount: null, currency: null } });
-    await expect((await read()).json()).resolves.toEqual({ stepUp: { ...approved, amount: null, currency: null } });
+    await expect((await read()).json()).resolves.toEqual({ stepUp: check.forged });
+    await expect((await read()).json()).resolves.toEqual({ stepUp: approved });
     expect(calls.map((call) => call.headers.get("authorization"))).toEqual(Array(3).fill(`Bearer ${issued.access_token}`));
   });
 
