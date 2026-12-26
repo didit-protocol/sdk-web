@@ -112,7 +112,9 @@ export function toStepUp(body: Json): StepUpResult {
     status,
     approved: status === "approved" || status === "not_required",
     rule: text(body.rule),
-    method: text(body.method)
+    method: text(body.method),
+    amount: text(body.amount),
+    currency: text(body.currency)
   };
 }
 

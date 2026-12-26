@@ -83,11 +83,12 @@ if (outcome.approved) await payOut();
 ```
 
 `action` is `payout`, `bank` or `contact`. Both resolve with
-`{ id, status, approved, rule, method }`. The person comes back to the
+`{ id, status, approved, rule, method, amount, currency }`. The person comes back to the
 `redirectUri` of `<DiditAuth>` (by default the page that asked);
 `handleStepUpCallback` reads the outcome from Didit, never from the address.
 Your backend reads the step-up again (`GET step-up/<id>/` with the person's
-access token) before acting.
+access token) before acting. It compares `amount` and `currency` with the payout
+it is about to make, or `rule` for other actions, and accepts each id once.
 
 `reauthenticate()` signs the person in again on the hosted page and brings them
 back to the current page (or `redirectUrl`), for actions that need a fresh

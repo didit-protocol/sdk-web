@@ -94,6 +94,8 @@ interface StepUpResponse {
   status?: string;
   rule?: string | null;
   method?: string | null;
+  amount?: string | null;
+  currency?: string | null;
   verification_url?: string;
 }
 
@@ -188,7 +190,9 @@ function toStepUp(check: StepUpResponse): DiditStepUpResult {
     status,
     approved: status === "approved" || status === "not_required",
     rule: check.rule ?? null,
-    method: check.method ?? null
+    method: check.method ?? null,
+    amount: check.amount ?? null,
+    currency: check.currency ?? null
   };
 }
 

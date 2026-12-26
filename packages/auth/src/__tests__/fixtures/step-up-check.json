@@ -9,7 +9,9 @@
     "status": "not_required",
     "approved": true,
     "rule": null,
-    "method": null
+    "method": null,
+    "amount": null,
+    "currency": null
   },
   "refused": {
     "error": "invalid_redirect_uri",
@@ -24,7 +26,9 @@
     "status": "pending",
     "approved": false,
     "rule": "contact",
-    "method": "liveness"
+    "method": "liveness",
+    "amount": null,
+    "currency": null
   },
   "verificationUrl": "http://example-organization-8624eab576225049fa8a41515ba175d8.sandbox.auth.localhost:8766/verify/?verification=BxgHzlWDd8eTk1o2KYfIBMpPz2jG8pm0ni79ipZAdyA",
   "forgedReturn": "http://localhost:4174/e2e/fixtures/app.html?step_up=4e80a1fe-d198-4516-8a4e-98259b91a0ba&status=approved",
@@ -33,7 +37,9 @@
     "status": "pending",
     "approved": false,
     "rule": "contact",
-    "method": "liveness"
+    "method": "liveness",
+    "amount": null,
+    "currency": null
   },
   "returnUrl": "http://localhost:4174/e2e/fixtures/app.html?step_up=4e80a1fe-d198-4516-8a4e-98259b91a0ba&status=approved",
   "outcome": {
@@ -42,7 +48,9 @@
     "approved": true,
     "rule": "contact",
     "method": "liveness",
-    "href": "http://localhost:4174/e2e/fixtures/app.html"
+    "href": "http://localhost:4174/e2e/fixtures/app.html",
+    "amount": null,
+    "currency": null
   },
   "events": [
     "SIGNED_IN"

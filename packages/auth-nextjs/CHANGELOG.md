@@ -2,6 +2,16 @@
 
 All notable changes to `@didit-protocol/auth-nextjs` are documented in this file.
 
+## [0.3.4] - 2026-12-26
+
+### Security
+
+- `getStepUp()` now returns the step-up's `amount` and `currency`, and the README's server example compares them. If your server checks only `approved`, also compare `amount` and `currency` for payouts, or `rule` for other actions, and accept each step-up id once.
+
+### Changed
+
+- Depends on `@didit-protocol/auth` 0.3.4 and `@didit-protocol/auth-react` 0.3.4.
+
 ## [0.3.3] - 2026-12-25
 
 ### Security
