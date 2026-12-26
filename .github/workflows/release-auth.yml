@@ -51,7 +51,7 @@ jobs:
     if: vars.NPM_TRUSTED_PUBLISHING == 'true'
     needs: github-release
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     permissions:
       contents: read
       id-token: write
@@ -95,6 +95,16 @@ jobs:
               continue
             fi
             npm publish -w "@didit-protocol/$PACKAGE" --access public
+            # npm lists a new version up to a minute after it accepts it. The next package depends on this one, so
+            # wait until it is listed; --prefer-online reads the registry and not the copy cached above.
+            for ATTEMPT in $(seq 1 30); do
+              npm view --prefer-online "@didit-protocol/$PACKAGE@$VERSION" version 2>/dev/null | grep -qxF "$VERSION" && break
+              if [ "$ATTEMPT" = 30 ]; then
+                echo "@didit-protocol/$PACKAGE@$VERSION is published but not listed after 5 minutes. Re-run this job." >&2
+                exit 1
+              fi
+              sleep 10
+            done
           done
 
       - name: Install from npm in a clean directory
@@ -105,9 +115,9 @@ jobs:
           echo '{"private":true}' > package.json
           # The registry can take a moment to serve a version it just accepted. --prefer-online makes
           # npm ask the registry each time: the Publish step's `npm view` cached each package's version
-          # list from before the publish, and npm trusts that copy for five minutes, longer than these
-          # retries last, so without it every attempt reads the old list and fails with ETARGET.
-          for ATTEMPT in 1 2 3 4 5 6; do
+          # list from before the publish, and npm trusts that copy for five minutes, so
+          # without it the attempts read the old list and fail with ETARGET.
+          for ATTEMPT in $(seq 1 15); do
             if npm install --prefer-online --no-audit --no-fund --ignore-scripts "@didit-protocol/auth-nextjs@$VERSION"; then
               npm ls --all >/dev/null
               exit 0
