@@ -19,7 +19,8 @@ export interface AuthState {
   getToken(): Promise<string | null>;
   /**
    * Didit's record of a step-up this session asked for, or `null` when signed out. Check it is
-   * `approved` (and for the same action and amount) before acting: the browser's report can be changed.
+   * `approved`, and for the same `amount` and `currency` (or `rule`), before acting, and act once per
+   * id: the browser's report can be changed.
    */
   getStepUp(id: string): Promise<StepUpResult | null>;
 }

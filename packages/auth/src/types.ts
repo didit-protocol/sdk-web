@@ -175,6 +175,10 @@ export interface DiditStepUpResult {
   rule: string | null;
   /** The check the person takes: "liveness", "selfie" or "full_id". */
   method: string | null;
+  /** The payout's amount it was asked for, as Didit records it ("900.00"); null for other actions. */
+  amount: string | null;
+  /** The currency of that amount, such as "USD". */
+  currency: string | null;
 }
 
 export interface DiditAgentGrant {

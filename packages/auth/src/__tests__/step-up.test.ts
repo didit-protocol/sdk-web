@@ -36,7 +36,9 @@ describe("step-up", () => {
       status: "not_required",
       approved: true,
       rule: null,
-      method: null
+      method: null,
+      amount: null,
+      currency: null
     });
     expect(navigate).not.toHaveBeenCalled();
 
@@ -53,7 +55,9 @@ describe("step-up", () => {
       status: "pending",
       approved: false,
       rule: "contact",
-      method: "liveness"
+      method: "liveness",
+      amount: null,
+      currency: null
     });
     expect(navigate.mock.calls).toEqual([[fixture.verificationUrl]]);
 
@@ -70,7 +74,9 @@ describe("step-up", () => {
       status: "approved",
       approved: true,
       rule: "contact",
-      method: "liveness"
+      method: "liveness",
+      amount: null,
+      currency: null
     });
     expect(location.href).toBe(`${location.origin}${PAGE}`);
 

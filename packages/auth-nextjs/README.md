@@ -139,8 +139,19 @@ before acting:
 import { auth } from "@didit-protocol/auth-nextjs/server";
 
 const check = await (await auth()).getStepUp(stepUpId); // null when signed out
-if (!check?.approved) throw new Error("Step-up required");
+// An approval covers what it was asked for: this payout, in this currency.
+if (!check?.approved || check.amount !== amount || check.currency !== currency) {
+  throw new Error("Step-up required");
+}
 ```
+
+Here `amount` and `currency` are the payout your server is about to make, with
+two decimals (`"900.00"`). Accept each step-up id once: store it with the payout
+and refuse it the next time. For a bank account or contact change, compare
+`check.rule` with `"bank"` or `"contact"` (it is `"device"` when your rule for
+new devices asked). When no rule asks for a check there is no id to read; if a
+payout above some amount must always have one, let your server decide that too.
+
 `useAuth().reauthenticate()` signs the person in again on the hosted page
 instead, for actions that need a fresh session.
 

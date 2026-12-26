@@ -47,8 +47,23 @@ describe("auth()", () => {
     const { href: _returnedTo, ...approved } = check.outcome;
 
     requestWith({ didit_at: recorded.tokenIssued.body.access_token });
-    await expect((await auth()).getStepUp(check.contact.id)).resolves.toEqual(approved);
+    await expect((await auth()).getStepUp(check.contact.id)).resolves.toEqual({ ...approved, amount: null, currency: null });
     expect(calls[1].headers.get("authorization")).toBe(`Bearer ${recorded.tokenIssued.body.access_token}`);
+  });
+
+  it("says which payout a step-up approved, so an approval for another one can be refused", async () => {
+    const check = coreFixture("step-up-check");
+    const passed = check.exchanges.filter(({ request }: { request: { path: string } }) => request.path === `step-up/${check.contact.id}/`)[1];
+    const payout = { ...passed.response, body: { ...passed.response.body, rule: "payout", method: "selfie", amount: "900.00", currency: "USD" } };
+
+    replay({ method: "GET", path: "session/", response: recorded.session }, { method: "GET", path: passed.request.path, response: payout });
+    requestWith({ didit_at: recorded.tokenIssued.body.access_token });
+    await expect((await auth()).getStepUp(check.contact.id)).resolves.toMatchObject({
+      approved: true,
+      rule: "payout",
+      amount: "900.00",
+      currency: "USD"
+    });
   });
 
   it("does not trust a token Didit refuses", async () => {

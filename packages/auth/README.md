@@ -204,13 +204,15 @@ if (outcome.approved) await payOut();
 ```
 
 `action` is `"payout"`, `"bank"` or `"contact"`. Both calls resolve with
-`{ id, status, approved, rule, method }`: `status` is `"not_required"`,
+`{ id, status, approved, rule, method, amount, currency }`: `status` is `"not_required"`,
 `"pending"`, `"approved"`, `"review"`, `"declined"` or `"expired"`. The person
 comes back to `redirectUri` (it must be registered exactly) with `?step_up=<id>`
 added; `handleStepUpCallback` reads the outcome from Didit, never from the
 address, and removes it from the address bar. Before acting, your backend reads
 the step-up again with the person's access token (`GET step-up/<id>/` on your
-application's origin): what runs in a browser can be changed.
+application's origin): what runs in a browser can be changed. It compares
+`amount` and `currency` with the payout it is about to make, or `rule` for other
+actions, and accepts each id once.
 
 ### Signing in again
 
