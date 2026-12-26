@@ -2,6 +2,16 @@
 
 All notable changes to `@didit-protocol/auth-react` are documented in this file.
 
+## [0.3.4] - 2026-12-26
+
+### Added
+
+- A step-up result carries `amount` and `currency`, as Didit recorded them, so your server can check that an approval was given for the payout it is about to make.
+
+### Changed
+
+- Depends on `@didit-protocol/auth` 0.3.4.
+
 ## [0.3.3] - 2026-12-25
 
 ### Changed

@@ -2,6 +2,12 @@
 
 All notable changes to `@didit-protocol/auth` are documented in this file.
 
+## [0.3.4] - 2026-12-26
+
+### Added
+
+- A step-up result carries `amount` and `currency`, as Didit recorded them, so your server can check that an approval was given for the payout it is about to make.
+
 ## [0.3.3] - 2026-12-25
 
 ### Changed
