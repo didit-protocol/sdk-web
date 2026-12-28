@@ -255,7 +255,36 @@ describe("pages", () => {
       ["/account", "/es/ACCOUNT", { nextConfig: { i18n } }],
       ["/account", "/_next/data/build/es/ACCOUNT.json", { nextConfig: { i18n } }]
     ]);
+    // The only answers that differ from 0.3.4: the prefetch data that a host keeps for a protected page.
+    const pageData = cases(true, false, [
+      ["/account", "/account.segments/account/__PAGE__.segment.rsc"],
+      ["/account", "/account.segments/_tree.segment.rsc/"],
+      ["/account", "/account.segments/account/__PAGE__.segment"],
+      ["/account", "/account.prefetch.rsc"],
+      ["/account", "/account.prefetch"],
+      ["/account", "/account.rsc"],
+      ["/account", "/account%2Ersc"],
+      ["/account", "/account%2Eprefetch%2Ersc"],
+      ["/account", "/%61ccount.segments/x.segment.rsc"],
+      ["/account", "/account%2Esegments%2Fx%2Esegment%2Ersc"],
+      ["/account", "/ACCOUNT.segments/x.segment.rsc"],
+      ["/docs/members", "/docs/members.segments/x.segment.rsc"],
+      ["/caf%C3%A9", "/caf%C3%A9.segments/x.segment.rsc"],
+      ["/café", "/caf%C3%A9.segments/x.segment.rsc"],
+      ["/notes.segments/a", "/notes.segments/a.segments/x.segment.rsc"],
+      ["/account", "/account.segments/a.segments/x.segment.rsc"],
+      ["/account", "/base/account.segments/x.segment.rsc", { nextConfig: { basePath: "/base" } }],
+      [account, "/account.segments/account/__PAGE__.segment.rsc"],
+      [account, "/account.prefetch.rsc"],
+      [/^\/account(\/|$)/g, "/account%2Esegments/x.segment.rsc"],
+      [/^\/$/, "/index.segments/_tree.segment.rsc"],
+      [/^\/$/, "/index.prefetch.rsc"]
+    ]);
     const stillProtected = cases(true, true, [
+      // What an address holds counts too, so a page whose own name looks like prefetch data stays protected.
+      ["/account.segments", "/account.segments/x.segment"],
+      ["/account", "/account/agents.segments/x.segment.rsc"],
+      ["/", "/index.segments/_tree.segment.rsc"],
       ["/account", "/account"],
       ["/account", "/account/"],
       ["/account", "/account/agents"],
@@ -267,6 +296,13 @@ describe("pages", () => {
       [/^\/(?!sesión|sesi%C3%B3n)/, "/%61ccount"]
     ]);
     const stillPublic = cases(false, false, [
+      ["/account", "/accounts.segments/x.segment.rsc"],
+      ["/account", "/pricing.segments/account/__PAGE__.segment.rsc"],
+      ["/account/", "/account.segments/account/__PAGE__.segment.rsc"],
+      ["/account", "/account.segments/readme"],
+      ["/account", "/account.txt"],
+      [/^\/(?!docs)/, "/docs.segments/docs/__PAGE__.segment.rsc"],
+      [/^\/(?!sesi%C3%B3n)/, "/sesi%C3%B3n.segments/x.segment.rsc"],
       ["/account", "/"],
       ["/account", "/accounts"],
       ["/account", "/docs/account"],
@@ -310,7 +346,7 @@ describe("pages", () => {
       ["/account", "/pricing", { signInUrl: "http://localhost:port/login" }]
     ]);
 
-    it.each([...added, ...otherCase, ...stillProtected, ...stillPublic])("$protect, $path: asked $before before, asks $now", async (entry) => {
+    it.each([...added, ...otherCase, ...pageData, ...stillProtected, ...stillPublic])("$protect, $path: asked $before before, asks $now", async (entry) => {
       replay();
       await expect(asks(entry)).resolves.toBe(entry.now);
     });
