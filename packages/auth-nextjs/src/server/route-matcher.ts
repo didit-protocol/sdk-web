@@ -16,6 +16,22 @@ function browserSpelling(path: string): string {
   return mapEscapes(path, (escape, character) => (BROWSER_ESCAPE.test(escape) ? escape : character));
 }
 
+// How Next.js and its hosts name the data they keep for a page, to load it ahead of a visit:
+// `/account.segments/account/__PAGE__.segment.rsc`, `/account.prefetch.rsc` and `/account.rsc`.
+const SEGMENT_DATA = /\.segments\/.+\.segment(?:\.rsc)?\/?$/i;
+const PAGE_DATA = /(?:\.prefetch(?:\.rsc)?|\.rsc)\/?$/i;
+
+/** The path itself and, when it is the address of a page's data, that page. */
+function withPage(path: string): string[] {
+  const pages = SEGMENT_DATA.test(path)
+    ? // A page's own name may hold `.segments/` too, so the path is cut at the first one and at the last one.
+      [path.replace(/\.segments\/.*$/is, ""), path.replace(/^(.+)\.segments\/.*$/is, "$1")]
+    : [path.replace(PAGE_DATA, "")];
+
+  // The data of the home page is kept under `/index`.
+  return [path, ...pages, ...(pages.includes("/index") ? ["/"] : [])];
+}
+
 function covers(entry: string | RegExp, path: string): boolean {
   if (typeof entry !== "string") {
     entry.lastIndex = 0;
@@ -27,6 +43,7 @@ function covers(entry: string | RegExp, path: string): boolean {
 /**
  * Whether the request's path is one of `matcher`'s: as it arrived or, unless `asRequested`, in its
  * decoded form, where a path also covers other upper and lower case. An expression keeps its own flags.
+ * The address of a page's data is also judged as that page, never instead of its own name.
  * Next.js decodes a path once, so this does too. A path that cannot be decoded always is one of them.
  */
 export function matches(matcher: RouteMatcher | undefined, request: NextRequest, asRequested = false): boolean {
@@ -46,12 +63,18 @@ export function matches(matcher: RouteMatcher | undefined, request: NextRequest,
   }
   const browser = browserSpelling(pathname);
   // An entry may itself hold escapes (`/caf%C3%A9`, `/symbols/%2F`), so it is compared with those spellings too.
-  const spellings = [decoded, browser, mapEscapes(pathname, (escape, character) => (UNRESERVED.test(character) ? character : escape))];
+  const asSent = withPage(pathname);
+  const spellings = [
+    pathname,
+    decoded,
+    browser,
+    mapEscapes(pathname, (escape, character) => (UNRESERVED.test(character) ? character : escape))
+  ].flatMap(withPage);
 
   // An expression can name what stays public, so its answer for an address in the browser's own spelling is final.
   return list.some((entry) =>
-    spellings.some((path) =>
-      typeof entry === "string" ? covers(entry.toLowerCase(), path.toLowerCase()) : browser !== pathname && covers(entry, path)
-    )
+    typeof entry === "string"
+      ? spellings.some((path) => covers(entry.toLowerCase(), path.toLowerCase()))
+      : (browser === pathname ? asSent : spellings).some((path) => covers(entry, path))
   );
 }
