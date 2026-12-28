@@ -2,6 +2,18 @@
 
 All notable changes to `@didit-protocol/auth-nextjs` are documented in this file.
 
+## [0.3.5] - 2026-12-28
+
+### Security
+
+- Repairs a security fault in the proxy's `protect` option: the addresses under which some hosts keep the prefetch data of a prerendered page were treated as public. Everyone who uses `protect` should update.
+  Paths and regular expressions now also cover the prefetch data of the pages they cover. A `protect` function still gets the request as it arrived: the README says what it has to compare.
+  Pages that call `auth.protect()` themselves were not affected.
+
+### Changed
+
+- Depends on `@didit-protocol/auth` 0.3.5 and `@didit-protocol/auth-react` 0.3.5.
+
 ## [0.3.4] - 2026-12-26
 
 ### Security

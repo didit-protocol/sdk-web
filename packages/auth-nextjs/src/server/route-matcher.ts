@@ -18,7 +18,7 @@ function browserSpelling(path: string): string {
 
 // How Next.js and its hosts name the data they keep for a page, to load it ahead of a visit:
 // `/account.segments/account/__PAGE__.segment.rsc`, `/account.prefetch.rsc` and `/account.rsc`.
-const SEGMENT_DATA = /\.segments\/.+\.segment(?:\.rsc)?\/?$/i;
+const SEGMENT_DATA = /\.segment(?:\.rsc)?\/?$/i;
 const PAGE_DATA = /(?:\.prefetch(?:\.rsc)?|\.rsc)\/?$/i;
 
 /** The path itself and, when it is the address of a page's data, that page. */
@@ -62,8 +62,8 @@ export function matches(matcher: RouteMatcher | undefined, request: NextRequest,
     return true;
   }
   const browser = browserSpelling(pathname);
-  // An entry may itself hold escapes (`/caf%C3%A9`, `/symbols/%2F`), so it is compared with those spellings too.
   const asSent = withPage(pathname);
+  // An entry may itself hold escapes (`/caf%C3%A9`, `/symbols/%2F`), so it is compared with those spellings too.
   const spellings = [
     pathname,
     decoded,

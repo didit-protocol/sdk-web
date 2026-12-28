@@ -2,6 +2,12 @@
 
 All notable changes to `@didit-protocol/auth` are documented in this file.
 
+## [0.3.5] - 2026-12-28
+
+### Changed
+
+- Version alignment with `@didit-protocol/auth-nextjs` 0.3.5: update it if you use its `protect` option. No code change of its own.
+
 ## [0.3.4] - 2026-12-26
 
 ### Added

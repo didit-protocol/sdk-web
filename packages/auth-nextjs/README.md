@@ -47,11 +47,14 @@ that cannot be decoded counts as protected.
   its own flags, so give it the `i` flag: `/^\/account(\/|$)/i`.
 - A `signInUrl` that differs from a protected path only in upper and lower case
   stays public in its exact spelling.
+- Both also cover the prefetch data that a host keeps for a page, such as
+  `/account.segments/…` and `/account.prefetch.rsc`.
 - The proxy guards only the requests Next.js runs it for. Keep the `matcher`
   above: Next.js compares a `matcher`, and your `basePath`, in the exact case.
 
 A function gets the request as it arrived, so decode the path before comparing
-it, and protect a path that cannot be decoded:
+it, and protect a path that cannot be decoded. Compare the start of the path, as
+here: prefetch data has the page's path with an ending such as `.segments/…`.
 
 ```ts
 diditAuthProxy({
