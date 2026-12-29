@@ -284,7 +284,12 @@ describe("pages", () => {
       [/^\/$/, "/index.segments/_tree.segment.rsc"],
       [/^\/$/, "/index.rsc"],
       [/^\/$/, "/index.prefetch.rsc"],
+      [/^\/$/, "/INDEX.prefetch.rsc"],
       [/^\/index$/, "/index/index.rsc"],
+      [/^\/index$/i, "/INDEX/INDEX.rsc"],
+      [/^\/Index\/Private$/, "/INDEX/Index/Private.rsc"],
+      ["/index/private", "/%49ndex/index/private.rsc"],
+      ["/index/private", "/index/INDEX/private.segments/_tree.segment.rsc"],
       ["/index/private", "/index/index/private.segments/_tree.segment.rsc"]
     ]);
     const stillProtected = cases(true, true, [
@@ -306,6 +311,7 @@ describe("pages", () => {
       [/^\/$/, "/index"],
       [/^\/$/, "/%69ndex"],
       [/^\/$/, "/index/index.rsc"],
+      [/^\/index\/private$/, "/INDEX/Index/Private.rsc"],
       ["/index/private", "/index/index/private"],
       ["/private", "/index/private.rsc"],
       ["/account", "/accounts.segments/x.segment.rsc"],
