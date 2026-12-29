@@ -283,7 +283,9 @@ describe("pages", () => {
       [/^\/account(\/|$)/g, "/account%2Esegments/x.segment.rsc"],
       [/^\/$/, "/index.segments/_tree.segment.rsc"],
       [/^\/$/, "/index.rsc"],
-      [/^\/$/, "/index.prefetch.rsc"]
+      [/^\/$/, "/index.prefetch.rsc"],
+      [/^\/index$/, "/index/index.rsc"],
+      ["/index/private", "/index/index/private.segments/_tree.segment.rsc"]
     ]);
     const stillProtected = cases(true, true, [
       // What an address holds counts too, so a page whose own name looks like prefetch data stays protected.
@@ -303,6 +305,9 @@ describe("pages", () => {
     const stillPublic = cases(false, false, [
       [/^\/$/, "/index"],
       [/^\/$/, "/%69ndex"],
+      [/^\/$/, "/index/index.rsc"],
+      ["/index/private", "/index/index/private"],
+      ["/private", "/index/private.rsc"],
       ["/account", "/accounts.segments/x.segment.rsc"],
       ["/account", "/pricing.segments/account/__PAGE__.segment.rsc"],
       ["/account/", "/account.segments/account/__PAGE__.segment.rsc"],

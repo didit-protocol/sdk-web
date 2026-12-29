@@ -24,18 +24,23 @@ const RSC_DATA = /\.rsc\/?$/i;
 
 /** The path itself and, when it is the address of a page's data, that page. */
 function withPage(path: string): string[] {
-  const pages: string[] = [];
+  const paths = [path];
 
-  // A page name can itself end in .segment or .prefetch.
-  if (RSC_DATA.test(path)) pages.push(path.replace(RSC_DATA, ""));
-  if (PREFETCH_DATA.test(path)) pages.push(path.replace(PREFETCH_DATA, ""));
-  if (SEGMENT_DATA.test(path)) {
-    // Both the page name and the segment path can contain .segments/.
-    for (const marker of path.matchAll(/\.segments\//gi)) pages.push(path.slice(0, marker.index));
+  function addPage(page: string): void {
+    paths.push(page);
+    // Next.js stores / under /index and prefixes pages under /index with another /index.
+    if (page === "/index") paths.push("/");
+    else if (page === "/index/index" || page.startsWith("/index/index/")) paths.push(page.slice("/index".length));
   }
 
-  // The data of the home page is kept under `/index`.
-  return [path, ...pages, ...(pages.includes("/index") ? ["/"] : [])];
+  // A page name can itself end in .segment or .prefetch.
+  if (RSC_DATA.test(path)) addPage(path.replace(RSC_DATA, ""));
+  if (PREFETCH_DATA.test(path)) addPage(path.replace(PREFETCH_DATA, ""));
+  if (SEGMENT_DATA.test(path)) {
+    // Both the page name and the segment path can contain .segments/.
+    for (const marker of path.matchAll(/\.segments\//gi)) addPage(path.slice(0, marker.index));
+  }
+  return paths;
 }
 
 function covers(entry: string | RegExp, path: string): boolean {
