@@ -272,12 +272,17 @@ describe("pages", () => {
       ["/caf%C3%A9", "/caf%C3%A9.segments/x.segment.rsc"],
       ["/café", "/caf%C3%A9.segments/x.segment.rsc"],
       ["/notes.segments/a", "/notes.segments/a.segments/x.segment.rsc"],
+      ["/notes.segments/a", "/notes.segments/a.segments/notes.segments/a.segment.rsc"],
+      [/^\/notes\.segments\/a$/, "/notes.segments/a.segments/notes.segments/a.segment"],
       ["/account", "/account.segments/a.segments/x.segment.rsc"],
+      ["/account.segment", "/account.segment.rsc"],
+      [/^\/account\.prefetch$/, "/account.prefetch.rsc"],
       ["/account", "/base/account.segments/x.segment.rsc", { nextConfig: { basePath: "/base" } }],
       [account, "/account.segments/account/__PAGE__.segment.rsc"],
       [account, "/account.prefetch.rsc"],
       [/^\/account(\/|$)/g, "/account%2Esegments/x.segment.rsc"],
       [/^\/$/, "/index.segments/_tree.segment.rsc"],
+      [/^\/$/, "/index.rsc"],
       [/^\/$/, "/index.prefetch.rsc"]
     ]);
     const stillProtected = cases(true, true, [
@@ -296,6 +301,8 @@ describe("pages", () => {
       [/^\/(?!sesión|sesi%C3%B3n)/, "/%61ccount"]
     ]);
     const stillPublic = cases(false, false, [
+      [/^\/$/, "/index"],
+      [/^\/$/, "/%69ndex"],
       ["/account", "/accounts.segments/x.segment.rsc"],
       ["/account", "/pricing.segments/account/__PAGE__.segment.rsc"],
       ["/account/", "/account.segments/account/__PAGE__.segment.rsc"],
