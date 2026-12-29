@@ -19,17 +19,28 @@ function browserSpelling(path: string): string {
 // How Next.js and its hosts name the data they keep for a page, to load it ahead of a visit:
 // `/account.segments/account/__PAGE__.segment.rsc`, `/account.prefetch.rsc` and `/account.rsc`.
 const SEGMENT_DATA = /\.segment(?:\.rsc)?\/?$/i;
-const PAGE_DATA = /(?:\.prefetch(?:\.rsc)?|\.rsc)\/?$/i;
+const PREFETCH_DATA = /\.prefetch(?:\.rsc)?\/?$/i;
+const RSC_DATA = /\.rsc\/?$/i;
 
 /** The path itself and, when it is the address of a page's data, that page. */
 function withPage(path: string): string[] {
-  const pages = SEGMENT_DATA.test(path)
-    ? // A page's own name may hold `.segments/` too, so the path is cut at the first one and at the last one.
-      [path.replace(/\.segments\/.*$/is, ""), path.replace(/^(.+)\.segments\/.*$/is, "$1")]
-    : [path.replace(PAGE_DATA, "")];
+  const paths = [path];
 
-  // The data of the home page is kept under `/index`.
-  return [path, ...pages, ...(pages.includes("/index") ? ["/"] : [])];
+  function addPage(page: string): void {
+    paths.push(page);
+    // Next.js stores / under /index and prefixes pages under /index with another /index.
+    if (page === "/index") paths.push("/");
+    else if (page === "/index/index" || page.startsWith("/index/index/")) paths.push(page.slice("/index".length));
+  }
+
+  // A page name can itself end in .segment or .prefetch.
+  if (RSC_DATA.test(path)) addPage(path.replace(RSC_DATA, ""));
+  if (PREFETCH_DATA.test(path)) addPage(path.replace(PREFETCH_DATA, ""));
+  if (SEGMENT_DATA.test(path)) {
+    // Both the page name and the segment path can contain .segments/.
+    for (const marker of path.matchAll(/\.segments\//gi)) addPage(path.slice(0, marker.index));
+  }
+  return paths;
 }
 
 function covers(entry: string | RegExp, path: string): boolean {
@@ -62,19 +73,21 @@ export function matches(matcher: RouteMatcher | undefined, request: NextRequest,
     return true;
   }
   const browser = browserSpelling(pathname);
-  const asSent = withPage(pathname);
   // An entry may itself hold escapes (`/caf%C3%A9`, `/symbols/%2F`), so it is compared with those spellings too.
-  const spellings = [
+  const spellings = new Set([
     pathname,
     decoded,
     browser,
     mapEscapes(pathname, (escape, character) => (UNRESERVED.test(character) ? character : escape))
-  ].flatMap(withPage);
+  ]);
+  const [asSent, ...others] = Array.from(spellings, withPage);
+  const paths = asSent.concat(...others);
 
   // An expression can name what stays public, so its answer for an address in the browser's own spelling is final.
-  return list.some((entry) =>
-    typeof entry === "string"
-      ? spellings.some((path) => covers(entry.toLowerCase(), path.toLowerCase()))
-      : (browser === pathname ? asSent : spellings).some((path) => covers(entry, path))
-  );
+  return list.some((entry) => {
+    if (typeof entry !== "string") return (browser === pathname ? asSent : paths).some((path) => covers(entry, path));
+    const lower = entry.toLowerCase();
+
+    return paths.some((path) => covers(lower, path.toLowerCase()));
+  });
 }
