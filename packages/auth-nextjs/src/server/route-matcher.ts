@@ -19,14 +19,20 @@ function browserSpelling(path: string): string {
 // How Next.js and its hosts name the data they keep for a page, to load it ahead of a visit:
 // `/account.segments/account/__PAGE__.segment.rsc`, `/account.prefetch.rsc` and `/account.rsc`.
 const SEGMENT_DATA = /\.segment(?:\.rsc)?\/?$/i;
-const PAGE_DATA = /(?:\.prefetch(?:\.rsc)?|\.rsc)\/?$/i;
+const PREFETCH_DATA = /\.prefetch(?:\.rsc)?\/?$/i;
+const RSC_DATA = /\.rsc\/?$/i;
 
 /** The path itself and, when it is the address of a page's data, that page. */
 function withPage(path: string): string[] {
-  const pages = SEGMENT_DATA.test(path)
-    ? // A page's own name may hold `.segments/` too, so the path is cut at the first one and at the last one.
-      [path.replace(/\.segments\/.*$/is, ""), path.replace(/^(.+)\.segments\/.*$/is, "$1")]
-    : [path.replace(PAGE_DATA, "")];
+  const pages: string[] = [];
+
+  // A page name can itself end in .segment or .prefetch.
+  if (RSC_DATA.test(path)) pages.push(path.replace(RSC_DATA, ""));
+  if (PREFETCH_DATA.test(path)) pages.push(path.replace(PREFETCH_DATA, ""));
+  if (SEGMENT_DATA.test(path)) {
+    // Both the page name and the segment path can contain .segments/.
+    for (const marker of path.matchAll(/\.segments\//gi)) pages.push(path.slice(0, marker.index));
+  }
 
   // The data of the home page is kept under `/index`.
   return [path, ...pages, ...(pages.includes("/index") ? ["/"] : [])];
