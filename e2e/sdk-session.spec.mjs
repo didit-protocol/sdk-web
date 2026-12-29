@@ -57,6 +57,20 @@ test.describe("web SDK integration", () => {
     expect(new URL(await iframe.getAttribute("src")).searchParams.get("sdk_presentation")).toBe("embedded");
   });
 
+  for (const search of ["", "?embedded=true"]) {
+    test(`opens no frame for an address that is not https ${search}`, async ({ page }) => {
+      await openSdk(page, search);
+      await page.evaluate(() => window.startSdk("http://app.example.test/flow"));
+
+      await expect(page.locator(FRAME)).toHaveCount(0);
+      const data = await records(page);
+      expect(data.results).toEqual([
+        { type: "failed", error: { type: "unknown", message: expect.stringContaining("url must use https") } }
+      ]);
+      expect(data.states.at(-1).state).toBe("error");
+    });
+  }
+
   test("reports a completed verification with its session", async ({ page }) => {
     const iframe = await openSdk(page);
 
