@@ -3,7 +3,7 @@ import { DiditSdk } from "../DiditSdk";
 import { VerificationModal } from "../modal";
 import { CSS_CLASSES } from "../constants";
 
-const REFUSED = [
+const REFUSED: Array<[string, string]> = [
   ["http on another host", "http://verify.didit.me/session/token"],
   ["http on a host that starts like localhost", "http://localhost.example.test/session/token"],
   ["another scheme", "custom:session/token"],
@@ -13,7 +13,7 @@ const REFUSED = [
   ["about:blank", "about:blank"],
   ["a relative address", "/session/token"],
   ["an address without a scheme", "verify.didit.me/session/token"]
-] as const;
+];
 
 const ACCEPTED = [
   "https://verify.didit.me/session/token",
