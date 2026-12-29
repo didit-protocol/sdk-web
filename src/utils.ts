@@ -55,6 +55,24 @@ export function isAllowedOrigin(origin: string, url: string): boolean {
   }
 }
 
+const LOOPBACK_HOSTNAMES = ["localhost", "127.0.0.1", "[::1]"];
+
+/**
+ * Throws unless the SDK may open the address in its frame: an absolute `https:` URL on any
+ * host, so custom domains work, or `http:` on this computer for local development.
+ */
+export function assertVerificationUrl(url: string): void {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error("Invalid options: url must be an absolute https URL");
+  }
+  if (parsed.protocol === "https:") return;
+  if (parsed.protocol === "http:" && LOOPBACK_HOSTNAMES.includes(parsed.hostname)) return;
+  throw new Error("Invalid options: url must use https (http is allowed on localhost only)");
+}
+
 export function createVerificationError(
   type: "sessionExpired" | "networkError" | "cameraAccessDenied" | "unknown",
   customMessage?: string
@@ -94,8 +112,8 @@ const CAMERA_SWITCH_OPTIONS = ["showDocumentCameraSwitchButton", "showLivenessCa
  * Each parameter is set (not appended) so the configuration wins over a value
  * already on the URL; existing query parameters and the hash are kept. A
  * value of the wrong shape is ignored with a warning rather than forwarded,
- * and a URL the browser cannot parse is returned as it came (the modal
- * reports it when it loads).
+ * and a URL the browser cannot parse is returned as it came (the SDK refuses
+ * it before it opens anything, see assertVerificationUrl).
  */
 export function buildVerificationUrl(
   url: string,
