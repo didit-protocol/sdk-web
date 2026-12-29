@@ -29,8 +29,9 @@ function withPage(path: string): string[] {
   function addPage(page: string): void {
     paths.push(page);
     // Next.js stores / under /index and prefixes pages under /index with another /index.
-    if (page === "/index") paths.push("/");
-    else if (page === "/index/index" || page.startsWith("/index/index/")) paths.push(page.slice("/index".length));
+    const lower = page.toLowerCase();
+    if (lower === "/index") paths.push("/");
+    else if (lower === "/index/index" || lower.startsWith("/index/index/")) paths.push(page.slice("/index".length));
   }
 
   // A page name can itself end in .segment or .prefetch.
