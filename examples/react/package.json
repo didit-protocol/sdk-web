@@ -9,8 +9,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@didit-protocol/auth": "0.3.4",
-    "@didit-protocol/auth-react": "0.3.4",
+    "@didit-protocol/auth": "0.3.5",
+    "@didit-protocol/auth-react": "0.3.5",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   }
