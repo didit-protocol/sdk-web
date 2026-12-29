@@ -22,26 +22,32 @@ const SEGMENT_DATA = /\.segment(?:\.rsc)?\/?$/i;
 const PREFETCH_DATA = /\.prefetch(?:\.rsc)?\/?$/i;
 const RSC_DATA = /\.rsc\/?$/i;
 
-/** The path itself and, when it is the address of a page's data, that page. */
-function withPage(path: string): string[] {
-  const paths = [path];
+// No page has this many names. A path with more counts as protected, so a long address stays cheap to compare.
+const MAX_PATHS = 100;
+
+/** The path itself and every page whose data it can be the address of. */
+function withPages(path: string): string[] {
+  const paths = new Set([path]);
 
   function addPage(page: string): void {
-    paths.push(page);
+    paths.add(page);
     // Next.js stores / under /index and prefixes pages under /index with another /index.
     const lower = page.toLowerCase();
-    if (lower === "/index") paths.push("/");
-    else if (lower === "/index/index" || lower.startsWith("/index/index/")) paths.push(page.slice("/index".length));
+    if (lower === "/index" || lower === "/index/") paths.add("/");
+    else if (lower === "/index/index" || lower.startsWith("/index/index/")) paths.add(page.slice("/index".length));
   }
 
-  // A page name can itself end in .segment or .prefetch.
-  if (RSC_DATA.test(path)) addPage(path.replace(RSC_DATA, ""));
-  if (PREFETCH_DATA.test(path)) addPage(path.replace(PREFETCH_DATA, ""));
-  if (SEGMENT_DATA.test(path)) {
-    // Both the page name and the segment path can contain .segments/.
-    for (const marker of path.matchAll(/\.segments\//gi)) addPage(path.slice(0, marker.index));
+  // A page name can itself end like the address of data, so the loop also visits each page it adds.
+  for (const address of paths) {
+    if (paths.size > MAX_PATHS) break;
+    if (RSC_DATA.test(address)) addPage(address.replace(RSC_DATA, ""));
+    if (PREFETCH_DATA.test(address)) addPage(address.replace(PREFETCH_DATA, ""));
+    if (SEGMENT_DATA.test(address)) {
+      // Both the page name and the segment path can contain .segments/.
+      for (const marker of address.matchAll(/\.segments\//gi)) addPage(address.slice(0, marker.index));
+    }
   }
-  return paths;
+  return [...paths];
 }
 
 function covers(entry: string | RegExp, path: string): boolean {
@@ -55,7 +61,7 @@ function covers(entry: string | RegExp, path: string): boolean {
 /**
  * Whether the request's path is one of `matcher`'s: as it arrived or, unless `asRequested`, in its
  * decoded form, where a path also covers other upper and lower case. An expression keeps its own flags.
- * The address of a page's data is also judged as that page, never instead of its own name.
+ * Every address of a page's data is also judged as that page, never instead of its own name.
  * Next.js decodes a path once, so this does too. A path that cannot be decoded always is one of them.
  */
 export function matches(matcher: RouteMatcher | undefined, request: NextRequest, asRequested = false): boolean {
@@ -81,7 +87,8 @@ export function matches(matcher: RouteMatcher | undefined, request: NextRequest,
     browser,
     mapEscapes(pathname, (escape, character) => (UNRESERVED.test(character) ? character : escape))
   ]);
-  const [asSent, ...others] = Array.from(spellings, withPage);
+  const [asSent, ...others] = Array.from(spellings, withPages);
+  if ([asSent, ...others].some((pages) => pages.length > MAX_PATHS)) return true;
   const paths = asSent.concat(...others);
 
   // An expression can name what stays public, so its answer for an address in the browser's own spelling is final.

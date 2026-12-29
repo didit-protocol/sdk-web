@@ -292,7 +292,24 @@ describe("pages", () => {
       ["/index/private", "/index/INDEX/private.segments/_tree.segment.rsc"],
       ["/index/private", "/index/index/private.segments/_tree.segment.rsc"]
     ]);
+    // The only answers that differ from 0.3.5: a page whose own name can end like the address of data.
+    const everyDataAddress = cases(true, false, [
+      ["/account", "/account.rsc.rsc"],
+      ["/account", "/account.rsc.segments/account/__PAGE__.segment.rsc"],
+      ["/account", "/account.rsc.segments/account/__PAGE__.segment"],
+      ["/account", "/ACCOUNT.RSC.segments/x.segment.rsc"],
+      ["/account", "/account%2Ersc.segments/x.segment.rsc"],
+      ["/account", "/account.prefetch.rsc.segments/x.segment.rsc"],
+      ["/account", "/account.rsc.rsc.rsc"],
+      ["/users/one", "/users/one.rsc.segments/users/$d$id/__PAGE__.segment.rsc"],
+      [/^\/account$/, "/account.rsc.segments/account/__PAGE__.segment.rsc"],
+      [/^\/$/, "/index.rsc.segments/_tree.segment.rsc"],
+      [/^\/$/, "/index/.rsc"],
+      [/^\/$/, "/INDEX/.rsc"]
+    ]);
     const stillProtected = cases(true, true, [
+      // An expression for one exact page that allows a slash at the end, as the README asks.
+      [/^\/account\/?$/, "/account/.rsc"],
       // What an address holds counts too, so a page whose own name looks like prefetch data stays protected.
       ["/account.segments", "/account.segments/x.segment"],
       ["/account", "/account/agents.segments/x.segment.rsc"],
@@ -308,6 +325,10 @@ describe("pages", () => {
       [/^\/(?!sesión|sesi%C3%B3n)/, "/%61ccount"]
     ]);
     const stillPublic = cases(false, false, [
+      ["/account", "/pricing.rsc.segments/account/__PAGE__.segment.rsc"],
+      ["/account", "/accounts.rsc.rsc"],
+      ["/account", `/pricing${".rsc".repeat(20)}`],
+      [/^\/(?!docs)/, "/docs.rsc.segments/docs/__PAGE__.segment.rsc"],
       [/^\/$/, "/index"],
       [/^\/$/, "/%69ndex"],
       [/^\/$/, "/index/index.rsc"],
@@ -364,9 +385,14 @@ describe("pages", () => {
       ["/account", "/pricing", { signInUrl: "http://localhost:port/login" }]
     ]);
 
-    it.each([...added, ...otherCase, ...pageData, ...stillProtected, ...stillPublic])("$protect, $path: asked $before before, asks $now", async (entry) => {
+    it.each([...added, ...otherCase, ...pageData, ...everyDataAddress, ...stillProtected, ...stillPublic])("$protect, $path: asked $before before, asks $now", async (entry) => {
       replay();
       await expect(asks(entry)).resolves.toBe(entry.now);
+    });
+
+    it("asks to sign in for an address with more names than a page can have", async () => {
+      replay();
+      await expect(asks({ protect: "/account", path: `/pricing${".rsc".repeat(200)}` })).resolves.toBe(true);
     });
 
     it("knows the sign-in page only at the app's own origin", async () => {

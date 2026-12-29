@@ -2,6 +2,14 @@
 
 All notable changes to `@didit-protocol/auth-nextjs` are documented in this file.
 
+## [0.3.6] - 2026-12-29
+
+### Changed
+
+- A path or regular expression in the proxy's `protect` option now also covers every data address of its page.
+  An expression for one exact page should allow a slash at the end, such as `/^\/account\/?$/`: the README has the details.
+- Depends on `@didit-protocol/auth` 0.3.6 and `@didit-protocol/auth-react` 0.3.6.
+
 ## [0.3.5] - 2026-12-28
 
 ### Security
