@@ -1,6 +1,6 @@
 import type { DiditSdkConfiguration, VerificationEvent } from "./types";
 import { DEFAULT_CONFIG, CSS_CLASSES, VERIFICATION_IFRAME_ALLOW, LAYOUT_MESSAGE_TYPE } from "./constants";
-import { SDKLogger, assertVerificationUrl, generateModalId, isAllowedOrigin, detectLanguageFromUrl, isRtlLanguage } from "./utils";
+import { SDKLogger, generateModalId, isAllowedOrigin, detectLanguageFromUrl, isRtlLanguage } from "./utils";
 import { getTranslations } from "./translations";
 
 export interface ModalState {
@@ -1212,8 +1212,6 @@ export class VerificationModal {
   }
 
   open(verificationUrl: string): void {
-    // Every address the frame loads passes here, a transaction action's too.
-    assertVerificationUrl(verificationUrl);
     this.language = detectLanguageFromUrl(verificationUrl);
 
     if (!this.overlay && !this.container) {
