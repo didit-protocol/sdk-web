@@ -305,9 +305,7 @@ describe("pages", () => {
       [/^\/account$/, "/account.rsc.segments/account/__PAGE__.segment.rsc"],
       [/^\/$/, "/index.rsc.segments/_tree.segment.rsc"],
       [/^\/$/, "/index/.rsc"],
-      [/^\/$/, "/INDEX/.rsc"],
-      // More names than a page can have: protected, without comparing each of them.
-      ["/account", `/pricing${".rsc".repeat(200)}`]
+      [/^\/$/, "/INDEX/.rsc"]
     ]);
     const stillProtected = cases(true, true, [
       // An expression for one exact page that allows a slash at the end, as the README asks.
@@ -390,6 +388,11 @@ describe("pages", () => {
     it.each([...added, ...otherCase, ...pageData, ...everyDataAddress, ...stillProtected, ...stillPublic])("$protect, $path: asked $before before, asks $now", async (entry) => {
       replay();
       await expect(asks(entry)).resolves.toBe(entry.now);
+    });
+
+    it("asks to sign in for an address with more names than a page can have", async () => {
+      replay();
+      await expect(asks({ protect: "/account", path: `/pricing${".rsc".repeat(200)}` })).resolves.toBe(true);
     });
 
     it("knows the sign-in page only at the app's own origin", async () => {
