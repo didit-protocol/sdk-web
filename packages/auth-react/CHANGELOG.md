@@ -6,7 +6,7 @@ All notable changes to `@didit-protocol/auth-react` are documented in this file.
 
 ### Changed
 
-- Version alignment with `@didit-protocol/auth-nextjs` 0.3.6: update it if you use its `protect` option. No code change of its own.
+- Version alignment with `@didit-protocol/auth-nextjs` 0.3.6. No code change of its own.
 
 ## [0.3.5] - 2026-12-28
 
