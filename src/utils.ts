@@ -167,3 +167,17 @@ export function detectLanguageFromUrl(url: string): string {
 
   return "en";
 }
+
+/** Only a web page can be the verification: https, or http on this computer while developing. */
+export function assertWebUrl(url: string): void {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error("Invalid options: url must be an absolute https URL");
+  }
+  const local = parsed.hostname === "localhost" || parsed.hostname.endsWith(".localhost") || parsed.hostname === "127.0.0.1" || parsed.hostname === "[::1]";
+  if (parsed.protocol !== "https:" && !(parsed.protocol === "http:" && local)) {
+    throw new Error("Invalid options: url must be an absolute https URL");
+  }
+}

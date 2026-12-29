@@ -19,7 +19,7 @@ import type { SubmitEventOptions } from "@didit-protocol/signals";
 import { getStoredDeviceId, submitEvent } from "@didit-protocol/signals";
 import { VerificationModal } from "./modal";
 import { DEFAULT_CONFIG, IFRAME_ALLOW } from "./constants";
-import { SDKLogger, buildVerificationUrl, createVerificationError } from "./utils";
+import { SDKLogger, assertWebUrl, buildVerificationUrl, createVerificationError } from "./utils";
 import {
   DEFAULT_TRANSACTION_BASE_URL,
   DiditTransactionError,
@@ -149,7 +149,7 @@ export class DiditSdk {
       if (!url || typeof url !== "string") {
         throw new Error("Invalid options: url is required");
       }
-      assertLoadableUrl(url);
+      assertWebUrl(url);
       assertEmbeddedHostExists(config);
 
       this._modal = new VerificationModal(config, {
