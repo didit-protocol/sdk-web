@@ -73,19 +73,21 @@ export function matches(matcher: RouteMatcher | undefined, request: NextRequest,
     return true;
   }
   const browser = browserSpelling(pathname);
-  const asSent = withPage(pathname);
   // An entry may itself hold escapes (`/caf%C3%A9`, `/symbols/%2F`), so it is compared with those spellings too.
-  const spellings = [
+  const spellings = new Set([
     pathname,
     decoded,
     browser,
     mapEscapes(pathname, (escape, character) => (UNRESERVED.test(character) ? character : escape))
-  ].flatMap(withPage);
+  ]);
+  const [asSent, ...others] = Array.from(spellings, withPage);
+  const paths = asSent.concat(...others);
 
   // An expression can name what stays public, so its answer for an address in the browser's own spelling is final.
-  return list.some((entry) =>
-    typeof entry === "string"
-      ? spellings.some((path) => covers(entry.toLowerCase(), path.toLowerCase()))
-      : (browser === pathname ? asSent : spellings).some((path) => covers(entry, path))
-  );
+  return list.some((entry) => {
+    if (typeof entry !== "string") return (browser === pathname ? asSent : paths).some((path) => covers(entry, path));
+    const lower = entry.toLowerCase();
+
+    return paths.some((path) => covers(lower, path.toLowerCase()));
+  });
 }
