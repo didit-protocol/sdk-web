@@ -1,0 +1,10 @@
+{
+  "source": "didit-signals",
+  "kind": "web",
+  "version": "v0.2.10",
+  "commit": "c598da0e96bbfe121a9fd334f39965d194a4c37c",
+  "files": {
+    "collector.d.mts": "a42f7c4e764d5862fc9add725ba1464e5897a4b057cb5d628f2a0fd16dbbdb8b",
+    "collector.mjs": "b14628b7693fb4a9ace287a980a4268d5f0283b2abd38086750e39f5837d1c90"
+  }
+}
