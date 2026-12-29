@@ -335,4 +335,19 @@ describe("DiditSdk transaction action auto-launch contract (wallet_ownership vs 
     expect(onActionCompleted).toHaveBeenCalledTimes(1);
     expect(onActionCompleted).toHaveBeenCalledWith({ transactionId: "txn-uuid-2", status: "APPROVED" }, undefined);
   });
+
+  it("opens no frame for an action address that is not https and still hands back the submitted transaction", async () => {
+    mockSubmitResponse({ type: "wallet_ownership", url: "http://verify.didit.me/wallet-ownership/3" });
+    const onActionCompleted = jest.fn();
+
+    const result = await sdk.submitTransaction({ transactionToken: "tok", transaction: payload, onActionCompleted });
+    await flush();
+
+    expect(sdk.isActionModalPresented).toBe(false);
+    expect(document.querySelector("iframe")).toBeNull();
+    // Only the submit request: there was no action to follow up.
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(onActionCompleted).toHaveBeenCalledTimes(1);
+    expect(onActionCompleted).toHaveBeenCalledWith(result, undefined);
+  });
 });

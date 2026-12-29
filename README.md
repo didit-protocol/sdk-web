@@ -146,6 +146,10 @@ DiditSdk.shared.startVerification({
 ```
 
 
+### Allowed addresses
+
+`url` must be an absolute `https:` address. Your own verification domain works as well as `verify.didit.me`. For local development, `http:` is accepted on `localhost`, `127.0.0.1` and `[::1]`. With any other address the SDK opens nothing and reports the `failed` result and the `error` state.
+
 ## Configuration
 
 ```typescript
@@ -294,6 +298,8 @@ If the host element has no resolved height, the embedded iframe also has no usab
 If `embeddedContainerId` is missing or no element carries it, the launch fails with the `failed` result (and the `error` state) instead of silently rendering nothing: embedded mode never falls back to the modal overlay.
 
 ## Verification Results
+
+> **The result in the browser is only for the screen.** Grant access only on your server, after the signed [webhook](https://docs.didit.me/integration/webhooks) or a server call to the Didit API confirms the status.
 
 The SDK returns three types of results:
 
