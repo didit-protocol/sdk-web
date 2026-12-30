@@ -2,6 +2,12 @@
 
 All notable changes to `@didit-protocol/sdk-web` will be documented in this file.
 
+## [0.9.0] - 2026-12-30
+
+### Changed
+- `startVerification` opens only absolute `https:` addresses, on any host, so your own verification domain keeps working, and `http:` on `localhost`, `127.0.0.1` and `[::1]` for development. Any other address, a relative one included, opens nothing and ends in the `failed` result and the `error` state. **If you test over a local network address without https, switch to `https:` or `localhost` before you update.**
+- The modal applies the same rule to the address of a transaction action. When it is refused, nothing opens and `onActionCompleted` receives the submitted transaction.
+
 ## [0.8.0] - 2026-12-24
 
 ### Added
